@@ -10,15 +10,22 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "r2_buckets": [
+    {
+      "binding": "R2_BUCKET",
+      "bucket_name": "nr-enterprises-images"
+    }
+  ],
   "vars": {
-    "NEXT_PUBLIC_SUPABASE_URL": "https://qjpjltaiazwybhsmnkve.supabase.co",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqcGpsdGFpYXp3eWJoc21ua3ZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5MzE1MjQsImV4cCI6MjEwMjUwNzUyNH0.2BiNade49az4aGj2keveLF78kQLLk3VG2Rql5GubQWw",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://ycykuweoprcspzwvcezw.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljeWt1d2VvcHJjc3B6d3ZjZXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1Nzk5NjMsImV4cCI6MjExMDE1NTk2M30.GmpLl4yc0PGUAU4Yh0PlQsTl4CJRNEvfaJnKTIuDDNE",
     "NEXT_PUBLIC_ADMIN_PASSWORD": "nrenterprises@2026",
     "NEXT_PUBLIC_GA_ID": "G-TMBV1DFTDK",
-    "R2_ACCOUNT_ID": "4fc87588e31c447f26579ef025832963",
-    "R2_ACCESS_KEY_ID": "af598e80d0c53ce2d94c264f47ac8fc3",
-    "R2_SECRET_ACCESS_KEY": "e9a07da94f427b9552aaf15bb32841663be8bf8de296cc8a275b8ba7bd4de991",
+    "ETSY_KEYSTRING": "z0ru4blh5n07r4rvg9zkkkfh",
+    "ETSY_SHOP_ID": "67519876",
+    "ETSY_SHOP_NAME": "AHADGLOBALRUGS",
+    "R2_ACCOUNT_ID": "53443e780b38ad84188fc66fde027734",
     "R2_BUCKET_NAME": "nr-enterprises-images",
-    "R2_PUBLIC_URL": "https://pub-2e34993142914e8e88a0050bb9e323a1.r2.dev"
+    "R2_PUBLIC_URL": "https://pub-db60f56a06c145df998914e4af409d77.r2.dev"
   }
 }

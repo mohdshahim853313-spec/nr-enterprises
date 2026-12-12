@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 // Cloudflare R2 Configuration with Environment Fallbacks
-const ACCOUNT_ID = process.env.R2_ACCOUNT_ID || "4fc87588e31c447f26579ef025832963";
-const ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || "af598e80d0c53ce2d94c264f47ac8fc3";
-const SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || "e9a07da94f427b9552aaf15bb32841663be8bf8de296cc8a275b8ba7bd4de991";
+const ACCOUNT_ID = process.env.R2_ACCOUNT_ID || "53443e780b38ad84188fc66fde027734";
+const ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || "";
+const SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || "";
 const BUCKET_NAME = process.env.R2_BUCKET_NAME || "nr-enterprises-images";
-const PUBLIC_URL = process.env.R2_PUBLIC_URL || "https://pub-2e34993142914e8e88a0050bb9e323a1.r2.dev";
+const PUBLIC_URL = process.env.R2_PUBLIC_URL || "https://pub-db60f56a06c145df998914e4af409d77.r2.dev";
+
+async function getR2Binding(): Promise<any | null> {
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    return (ctx?.env as any)?.R2_BUCKET || null;
+  } catch {
+    return null;
+  }
+}
 
 // ============================================================================
 // 🌟 Native Web Crypto AWS SigV4 Signer (100% Cloudflare Workers / Edge Safe)
@@ -218,11 +228,17 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. If oldUrl exists and belongs to R2, automatically delete old image to save space
+    const r2Binding = await getR2Binding();
+
     if (oldUrl && (oldUrl.includes(".r2.dev") || oldUrl.includes("r2.cloudflarestorage.com"))) {
       const oldKey = extractKeyFromUrl(oldUrl);
       if (oldKey) {
         try {
-          await deleteObjectFromR2(oldKey);
+          if (r2Binding) {
+            await r2Binding.delete(oldKey);
+          } else {
+            await deleteObjectFromR2(oldKey);
+          }
           console.log(`🗑️ [R2 Auto-Delete] Deleted old image: ${oldKey}`);
         } catch (delErr) {
           console.warn("[R2 Auto-Delete] Could not delete old file:", delErr);
@@ -260,12 +276,21 @@ export async function POST(req: NextRequest) {
 
     const uniqueKey = `${cleanBaseName}-${Date.now()}.${extension}`;
 
-    // 3. Upload directly to Cloudflare R2 via Pure Web SigV4 Fetch
-    await putObjectToR2({
-      key: uniqueKey,
-      body: bytes,
-      contentType,
-    });
+    // 3. Upload directly to Cloudflare R2 (native Worker R2 binding or SigV4 fallback)
+    if (r2Binding) {
+      await r2Binding.put(uniqueKey, bytes, {
+        httpMetadata: {
+          contentType,
+          cacheControl: "public, max-age=31536000, immutable",
+        },
+      });
+    } else {
+      await putObjectToR2({
+        key: uniqueKey,
+        body: bytes,
+        contentType,
+      });
+    }
 
     const fileUrl = `${PUBLIC_URL.replace(/\/+$/, "")}/${uniqueKey}`;
 
@@ -293,7 +318,12 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "No key or URL provided" }, { status: 400 });
     }
 
-    await deleteObjectFromR2(targetKey);
+    const r2Binding = await getR2Binding();
+    if (r2Binding) {
+      await r2Binding.delete(targetKey);
+    } else {
+      await deleteObjectFromR2(targetKey);
+    }
 
     return NextResponse.json({
       success: true,

@@ -55,10 +55,17 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const isHeaderVisibleRef = useRef(true);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const isScrolledRef = useRef(false);
 
   const setHeaderVisible = (visible: boolean) => {
     isHeaderVisibleRef.current = visible;
     setIsHeaderVisible(visible);
+  };
+
+  const setIsScrolledState = (scrolled: boolean) => {
+    isScrolledRef.current = scrolled;
+    setIsScrolled(scrolled);
   };
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -277,6 +284,7 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
     setSearchQuery("");
     setHeaderVisible(true);
+    setIsScrolledState(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -302,20 +310,30 @@ export default function Navbar() {
 
     // Guaranteed visible on mount and whenever pathname changes
     setHeaderVisible(true);
+    const initialScrolled = (window.pageYOffset || document.documentElement.scrollTop || 0) > 80;
+    setIsScrolledState(initialScrolled);
 
     const updateScrollDir = () => {
       const scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
       const scrollDelta = scrollY - lastScrollY;
 
-      // 🌟 At or near the top of the page (scrollY <= 60px):
-      // The header MUST ALWAYS be 100% visible, perfectly filling the top area without leaving empty whitespace.
-      if (scrollY <= 60) {
+      // 🌟 At or near the top of the page (scrollY <= 80px):
+      // The header MUST ALWAYS be in normal document flow and 100% visible, perfectly filling the top area without leaving empty whitespace.
+      if (scrollY <= 80) {
         if (!isHeaderVisibleRef.current) {
           setHeaderVisible(true);
+        }
+        if (isScrolledRef.current) {
+          setIsScrolledState(false);
         }
         lastScrollY = scrollY;
         ticking = false;
         return;
+      }
+
+      // Past top area: activate floating header mode
+      if (!isScrolledRef.current) {
+        setIsScrolledState(true);
       }
 
       // If search, cart, or mobile menu is open, keep navbar visible
@@ -329,13 +347,13 @@ export default function Navbar() {
       }
 
       // 🌟 Scrolling Down: smoothly slide header up out of view once past top area
-      if (scrollDelta > 6 && scrollY > 80) {
+      if (scrollDelta > 6 && scrollY > 100) {
         if (isHeaderVisibleRef.current) {
           setHeaderVisible(false);
           setIsCurrencyDropdownOpen(false);
         }
       }
-      // 🌟 Scrolling Up: smoothly slide header down into view
+      // 🌟 Scrolling Up: smoothly slide header back down into view
       else if (scrollDelta < -4) {
         if (!isHeaderVisibleRef.current) {
           setHeaderVisible(true);
@@ -359,10 +377,16 @@ export default function Navbar() {
 
   return (
     <>
-      <div
-        className={`w-full sticky top-0 z-50 transform-gpu will-change-transform transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeaderVisible ? "translate-y-0" : "-translate-y-full shadow-none"
+      <div className={`w-full ${isScrolled ? "min-h-[96px] lg:min-h-[120px]" : ""}`}>
+        <div
+          className={`w-full ${
+            isScrolled
+              ? `fixed top-0 left-0 z-50 transform-gpu will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  isHeaderVisible ? "translate-y-0 shadow-md" : "-translate-y-full shadow-none"
+                }`
+              : "relative z-40 translate-y-0"
           }`}
-      >
+        >
         {/* 🌟 1. TOP ANNOUNCEMENT STRIP (Royal Heritage Maroon Ribbon) */}
         <div className="w-full bg-[#4A1017] text-[#FAF5EB] text-[11px] sm:text-xs py-1.5 px-4 tracking-wider uppercase flex items-center justify-center text-center relative border-b border-[#380C11] font-medium shadow-xs">
           <div className="w-full md:w-auto font-heading tracking-widest flex items-center justify-center gap-2">
@@ -662,6 +686,7 @@ export default function Navbar() {
           </AnimatePresence>
         </header>
       </div>
+    </div>
 
       {/* 🌟 5. MOBILE NAVIGATION DRAWER (Deep Emerald & Gold) */}
       <AnimatePresence>
