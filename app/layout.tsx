@@ -111,6 +111,9 @@ export const metadata: Metadata = {
   },
   verification: {
     google: "lQMG1y0ZyMJNIhA_lPp9xh41fjKa3sGEHdupg6Qtrd0",
+    other: {
+      "p:domain_verify": "4ff09f70c6f35965ecccef7a4d773f44",
+    },
   },
 };
 
