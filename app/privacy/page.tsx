@@ -61,7 +61,7 @@ export default function PrivacyPolicyPage() {
                   <strong className="text-[#2B2520]">Account & Authentication Data:</strong> Password hashes, login timestamps, and profile metadata (including Google OAuth sign-in profile name and verified email).
                 </li>
                 <li>
-                  <strong className="text-[#2B2520]">Payment & Transaction Data:</strong> Transaction references, currency preference, and order details. <em>Note: Sensitive credit/debit card numbers are securely handled directly by authorized payment gateways (Razorpay, Payoneer) and never stored on our servers.</em>
+                  <strong className="text-[#2B2520]">Payment & Transaction Data:</strong> Transaction references, currency preference, and order details. <em>Note: Sensitive credit/debit card numbers are securely handled directly by authorized payment gateways (Payoneer, Payoneer) and never stored on our servers.</em>
                 </li>
                 <li>
                   <strong className="text-[#2B2520]">Technical & Usage Data:</strong> IP address, browser type, device information, pages viewed, and session analytics to optimize site performance.
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
             <p>We work only with reputable, industry-certified service providers to power our platform:</p>
             <ul className="list-disc pl-5 mt-3 space-y-2">
               <li><strong className="text-[#2B2520]">Supabase:</strong> Encrypted cloud database and secure authentication provider.</li>
-              <li><strong className="text-[#2B2520]">Razorpay & Payoneer:</strong> PCI-DSS compliant payment gateways for domestic and international checkouts.</li>
+              <li><strong className="text-[#2B2520]">Payoneer & Payoneer:</strong> PCI-DSS compliant payment gateways for domestic and international checkouts.</li>
               <li><strong className="text-[#2B2520]">Logistics Partners:</strong> Trusted courier networks (DHL, FedEx, Blue Dart, Delhivery) strictly for physical delivery.</li>
             </ul>
           </section>

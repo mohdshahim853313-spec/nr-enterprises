@@ -295,8 +295,8 @@ function AccountContent() {
                 </div>
                 <h3 className="text-xl sm:text-2xl font-heading font-bold text-[#2B2520] mb-2">No Orders Placed Yet</h3>
                 <p className="font-body text-[#7A7065] text-xs sm:text-sm max-w-md mx-auto mb-6 leading-relaxed">
-                  You haven&apos;t placed any orders yet. Discover our collection of hand-braided rPET
-                  luxury carpets or create your bespoke design.
+                  You haven&apos;t placed any orders yet. Discover our curated collection of handcrafted
+                  luxury carpets and rugs.
                 </p>
                 <div className="flex flex-wrap justify-center gap-3.5">
                   <Link
@@ -304,12 +304,6 @@ function AccountContent() {
                     className="bg-[#C19A6B] text-white px-7 py-3 text-xs uppercase tracking-wider font-heading font-bold hover:bg-[#B89258] transition-colors rounded-full shadow-sm"
                   >
                     Explore Collections
-                  </Link>
-                  <Link
-                    href="/customize"
-                    className="border border-[#2B2520] text-[#2B2520] px-7 py-3 text-xs uppercase tracking-wider font-heading font-bold hover:bg-[#2B2520] hover:text-white transition-colors rounded-full"
-                  >
-                    Bespoke Studio
                   </Link>
                 </div>
               </div>

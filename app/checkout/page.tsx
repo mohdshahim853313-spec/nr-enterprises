@@ -49,12 +49,22 @@ export default function CheckoutPage() {
   const [country, setCountry] = useState("India");
 
   const [shippingMethod, setShippingMethod] = useState("standard");
-  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "payoneer" | "cod">("razorpay");
+  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "payoneer" | "cod">("payoneer");
 
   // Payoneer Modal State
   const [showPayoneerModal, setShowPayoneerModal] = useState(false);
   const [payoneerRef, setPayoneerRef] = useState("");
+  const [payoneerModalError, setPayoneerModalError] = useState("");
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [pendingOrderData, setPendingOrderData] = useState<any>(null);
+
+  const handleCopyText = (key: string, value: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(value).catch(() => {});
+    }
+    setCopiedField(key);
+    setTimeout(() => setCopiedField(null), 1800);
+  };
 
   // Under Development Modal State
   const [showUnderDevModal, setShowUnderDevModal] = useState(false);
@@ -88,8 +98,8 @@ export default function CheckoutPage() {
         const combinedSettings = {
           razorpay_key_id: contentData?.data?.razorpay_key_id || storeData?.razorpay_key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "",
           razorpay_enabled: contentData?.data?.razorpay_enabled !== false,
-          payoneer_email: contentData?.data?.payoneer_email || "payments@nrenterprises.com",
-          payoneer_account_name: contentData?.data?.payoneer_account_name || "NR Enterprises Carpets Atelier",
+          payoneer_email: contentData?.data?.payoneer_email || "nasimshah2441@gmail.com",
+          payoneer_account_name: contentData?.data?.payoneer_account_name || "NR Enterprises Atelier",
           payoneer_payment_url: contentData?.data?.payoneer_payment_url || "",
           payoneer_details: contentData?.data?.payoneer_details || "Payoneer Direct Transfer / Receiving Account",
           payoneer_enabled: contentData?.data?.payoneer_enabled !== false,
@@ -263,6 +273,13 @@ export default function CheckoutPage() {
       localOrders.unshift(orderPayload);
       localStorage.setItem("nrenterprises_orders", JSON.stringify(localOrders));
 
+      // Non-blocking order confirmation & admin alert email
+      fetch("/api/orders/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: orderPayload, type: "order_confirmation" }),
+      }).catch((e) => console.warn("Order email dispatch skipped:", e));
+
       localStorage.removeItem("nrenterprises_cart");
       window.dispatchEvent(new Event("cart_updated"));
 
@@ -278,14 +295,10 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 🚧 Website Under Development Interceptor: Show notice modal
-    setShowUnderDevModal(true);
-    return;
-
     setIsSubmitting(true);
     setErrorMessage("");
 
-    const orderId = `RZ-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const orderId = `NR-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
     const baseOrder = {
       id: orderId,
@@ -461,13 +474,19 @@ export default function CheckoutPage() {
 
   const handlePayoneerConfirm = async () => {
     if (!pendingOrderData) return;
+    const ref = payoneerRef.trim();
+    if (ref.length < 6) {
+      setPayoneerModalError("Please enter a valid Payoneer Transaction / Reference ID (minimum 6 characters).");
+      return;
+    }
+    setPayoneerModalError("");
     setIsSubmitting(true);
 
     const finalizedOrder = {
       ...pendingOrderData,
-      payment_method: `Payoneer (${payoneerRef.trim() || "Direct Reference"})`,
+      payment_method: `Payoneer (Ref: ${ref})`,
       payment_status: "Under Review",
-      payoneer_reference: payoneerRef.trim(),
+      payoneer_reference: ref,
     };
 
     await saveOrderAndComplete(finalizedOrder);
@@ -485,7 +504,7 @@ export default function CheckoutPage() {
   if (cartItems.length === 0) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] pt-40 pb-32 px-6 flex flex-col items-center justify-center text-center font-sans">
-        <div className="w-20 h-20 bg-[#FAF5EB] rounded-none border border-[#4A1017]/30 flex items-center justify-center text-[#8C6B38] mb-6">
+        <div className="w-20 h-20 bg-[#FAF5EB] rounded-xl border border-[#4A1017]/30 flex items-center justify-center text-[#8C6B38] mb-6">
           <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
           </svg>
@@ -497,15 +516,9 @@ export default function CheckoutPage() {
         <div className="flex gap-4">
           <Link
             href="/collections"
-            className="bg-[#2B070B] text-[#FAF5EB] hover:text-white border border-[#4A1017] px-8 py-3.5 text-xs uppercase tracking-[0.2em] font-bold hover:bg-[#3D0C12] transition-colors rounded-none shadow-sm"
+            className="bg-[#2B070B] text-[#FAF5EB] hover:text-white border border-[#4A1017] px-8 py-3.5 text-xs uppercase tracking-[0.2em] font-bold hover:bg-[#3D0C12] transition-colors rounded-xl shadow-sm"
           >
             Shop Collections
-          </Link>
-          <Link
-            href="/customize"
-            className="border border-[#4A1017]/40 text-[#2B070B] bg-[#FAF5EB] px-8 py-3.5 text-xs uppercase tracking-[0.2em] font-bold hover:bg-[#2B070B] hover:text-white transition-colors rounded-none"
-          >
-            Bespoke Studio
           </Link>
         </div>
       </div>
@@ -563,9 +576,9 @@ export default function CheckoutPage() {
             <div className="w-full lg:w-7/12 space-y-10">
               
               {/* 1. CONTACT INFO */}
-              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-none shadow-sm">
+              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-xl shadow-sm">
                 <h2 className="text-base uppercase tracking-widest text-[#2B070B] font-bold mb-6 flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-none bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
+                  <span className="w-6 h-6 rounded-xl bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
                     1
                   </span>
                   Contact Information
@@ -582,7 +595,7 @@ export default function CheckoutPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="patron@example.com"
-                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                     />
                     <span className="text-[10px] text-[#5A4E42] mt-1 block">
                       Order confirmation & dispatch tracking will be sent here.
@@ -599,7 +612,7 @@ export default function CheckoutPage() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                     />
                     <span className="text-[10px] text-[#5A4E42] mt-1 block">
                       For courier delivery coordination.
@@ -609,9 +622,9 @@ export default function CheckoutPage() {
               </div>
 
               {/* 2. SHIPPING ADDRESS */}
-              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-none shadow-sm">
+              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-xl shadow-sm">
                 <h2 className="text-base uppercase tracking-widest text-[#2B070B] font-bold mb-6 flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-none bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
+                  <span className="w-6 h-6 rounded-xl bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
                     2
                   </span>
                   Shipping Address
@@ -629,7 +642,7 @@ export default function CheckoutPage() {
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
                         placeholder="Aarav"
-                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                       />
                     </div>
                     <div>
@@ -642,7 +655,7 @@ export default function CheckoutPage() {
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
                         placeholder="Sharma"
-                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                       />
                     </div>
                   </div>
@@ -657,7 +670,7 @@ export default function CheckoutPage() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="House / Flat No., Building, Street Name"
-                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                     />
                   </div>
 
@@ -670,7 +683,7 @@ export default function CheckoutPage() {
                       value={apartment}
                       onChange={(e) => setApartment(e.target.value)}
                       placeholder="e.g. Near Royal Palms"
-                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                     />
                   </div>
 
@@ -685,7 +698,7 @@ export default function CheckoutPage() {
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         placeholder="Mumbai"
-                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                       />
                     </div>
                     <div>
@@ -697,7 +710,7 @@ export default function CheckoutPage() {
                         value={stateName}
                         onChange={(e) => setStateName(e.target.value)}
                         placeholder="Maharashtra"
-                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                       />
                     </div>
                     <div>
@@ -710,7 +723,7 @@ export default function CheckoutPage() {
                         value={postalCode}
                         onChange={(e) => setPostalCode(e.target.value)}
                         placeholder="400001"
-                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                        className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                       />
                     </div>
                   </div>
@@ -751,7 +764,7 @@ export default function CheckoutPage() {
                           setCurrency(countryMap[newCountry]);
                         }
                       }}
-                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none cursor-pointer"
+                      className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl cursor-pointer"
                     >
                       <option value="Australia">Australia</option>
                       <option value="Canada">Canada</option>
@@ -780,9 +793,9 @@ export default function CheckoutPage() {
               </div>
 
               {/* 3. SHIPPING METHOD */}
-              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-none shadow-sm">
+              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-xl shadow-sm">
                 <h2 className="text-base uppercase tracking-widest text-[#2B070B] font-bold mb-6 flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-none bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
+                  <span className="w-6 h-6 rounded-xl bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
                     3
                   </span>
                   Delivery Method
@@ -791,7 +804,7 @@ export default function CheckoutPage() {
                 <div className="space-y-3">
                   <label
                     onClick={() => setShippingMethod("standard")}
-                    className={`flex items-center justify-between p-4 border rounded-none cursor-pointer transition-all ${
+                    className={`flex items-center justify-between p-4 border rounded-xl cursor-pointer transition-all ${
                       shippingMethod === "standard"
                         ? "border-[#4A1017] bg-[#FAF5EB] ring-1 ring-[#4A1017]"
                         : "border-[#4A1017]/20 hover:border-[#4A1017]"
@@ -814,92 +827,27 @@ export default function CheckoutPage() {
                         </span>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-[#15803D] uppercase tracking-wider">
                       Free
-                    </span>
-                  </label>
-
-                  <label
-                    onClick={() => setShippingMethod("express")}
-                    className={`flex items-center justify-between p-4 border rounded-none cursor-pointer transition-all ${
-                      shippingMethod === "express"
-                        ? "border-[#4A1017] bg-[#FAF5EB] ring-1 ring-[#4A1017]"
-                        : "border-[#4A1017]/20 hover:border-[#4A1017]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="shipping"
-                        checked={shippingMethod === "express"}
-                        onChange={() => setShippingMethod("express")}
-                        className="accent-[#4A1017]"
-                      />
-                      <div>
-                        <span className="text-sm font-semibold text-[#2B070B] block">
-                          Express Insured Artisan Courier
-                        </span>
-                        <span className="text-xs text-[#5A4E42]">
-                          Priority air courier with tailored package handling. 3–5 days.
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold text-[#2B070B]">
-                      {formatPrice(2000)}
                     </span>
                   </label>
                 </div>
               </div>
 
-              {/* 4. PAYMENT OPTIONS WITH RAZORPAY & PAYONEER */}
-              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-none shadow-sm">
+              {/* 4. PAYMENT OPTIONS (PAYONEER GLOBAL) */}
+              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-xl shadow-sm">
                 <h2 className="text-base uppercase tracking-widest text-[#2B070B] font-bold mb-6 flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-none bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
+                  <span className="w-6 h-6 rounded-xl bg-[#2B070B] text-[#FAF5EB] border border-[#4A1017] flex items-center justify-center text-xs">
                     4
                   </span>
                   Select Payment Method
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                  {/* Razorpay Option */}
-                  <div
-                    onClick={() => setPaymentMethod("razorpay")}
-                    className={`p-5 rounded-none border-2 cursor-pointer transition-all flex flex-col justify-between ${
-                      paymentMethod === "razorpay"
-                        ? "border-[#4A1017] bg-[#FAF5EB] shadow-md ring-1 ring-[#4A1017]"
-                        : "border-[#4A1017]/20 bg-white hover:border-[#4A1017]/60"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-serif text-lg font-bold text-[#2B070B]">Razorpay</span>
-                          <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider">
-                            Instant Popup
-                          </span>
-                        </div>
-                        <span className="text-xs text-[#5A4E42] block mt-1">
-                          UPI, Cards, NetBanking & Wallets
-                        </span>
-                      </div>
-                      <div className={`w-5 h-5 rounded-none border-2 flex items-center justify-center ${
-                        paymentMethod === "razorpay" ? "border-[#4A1017] bg-[#4A1017]" : "border-[#4A1017]/30"
-                      }`}>
-                        {paymentMethod === "razorpay" && <div className="w-2 h-2 rounded-none bg-white" />}
-                      </div>
-                    </div>
-                    <div className="text-[11px] text-[#8C6B38] border-t border-[#4A1017]/15 pt-2 mt-2 flex flex-wrap gap-1.5">
-                      <span className="font-semibold">GPay</span> • 
-                      <span className="font-semibold">PhonePe</span> • 
-                      <span className="font-semibold">Paytm</span> • 
-                      <span className="font-semibold">Credit/Debit Cards</span>
-                    </div>
-                  </div>
-
+                <div className="grid grid-cols-1 gap-4 mb-6">
                   {/* Payoneer Option */}
                   <div
                     onClick={() => setPaymentMethod("payoneer")}
-                    className={`p-5 rounded-none border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`p-5 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                       paymentMethod === "payoneer"
                         ? "border-[#4A1017] bg-[#FAF5EB] shadow-md ring-1 ring-[#4A1017]"
                         : "border-[#4A1017]/20 bg-white hover:border-[#4A1017]/60"
@@ -907,98 +855,63 @@ export default function CheckoutPage() {
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-serif text-lg font-bold text-[#2B070B]">Payoneer</span>
-                          <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider">
+                        <div className="flex items-center gap-2.5">
+                          <svg className="h-8 sm:h-9 w-auto shrink-0" viewBox="0 0 112 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Payoneer">
+                            <circle cx="13" cy="13" r="9" stroke="url(#payoneerCheckoutCardGrad)" strokeWidth="3.2" fill="none" />
+                            <defs>
+                              <linearGradient id="payoneerCheckoutCardGrad" x1="4" y1="4" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                <stop stopColor="#FF4800" />
+                                <stop offset="0.5" stopColor="#FF007A" />
+                                <stop offset="1" stopColor="#7928CA" />
+                              </linearGradient>
+                            </defs>
+                            <text x="28" y="18" fill="#2B070B" fontFamily="sans-serif" fontSize="15" fontWeight="700" letterSpacing="-0.3">
+                              payoneer
+                            </text>
+                          </svg>
+                          <span className="bg-[#2B070B] text-[#FAF5EB] text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                             Global USD / EUR
                           </span>
                         </div>
                         <span className="text-xs text-[#5A4E42] block mt-1">
-                          International Transfer & Balance
+                          Secure International Transfer &amp; Direct Payment Link
                         </span>
                       </div>
-                      <div className={`w-5 h-5 rounded-none border-2 flex items-center justify-center ${
+                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
                         paymentMethod === "payoneer" ? "border-[#4A1017] bg-[#4A1017]" : "border-[#4A1017]/30"
                       }`}>
-                        {paymentMethod === "payoneer" && <div className="w-2 h-2 rounded-none bg-white" />}
+                        {paymentMethod === "payoneer" && <div className="w-2 h-2 rounded-full bg-white" />}
                       </div>
                     </div>
                     <div className="text-[11px] text-[#8C6B38] border-t border-[#4A1017]/15 pt-2 mt-2 flex items-center justify-between">
-                      <span>Exact rate: <strong className="text-[#2B070B]">{getForeignAmountString(grandTotalINR)}</strong></span>
-                      <span className="text-[#8C6B38] font-bold">Popup Transfer</span>
+                      <span>Order total: <strong className="text-[#2B070B]">{getForeignAmountString(grandTotalINR)}</strong></span>
+                      <span className="text-[#4A1017] font-bold">Instant Payment Link ↗</span>
                     </div>
                   </div>
                 </div>
-
-                {/* Optional COD link */}
-                <div className="pt-1 pb-2 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod(paymentMethod === "cod" ? "razorpay" : "cod")}
-                    className="text-xs text-[#8C7A63] hover:text-[#3A332C] underline cursor-pointer"
-                  >
-                    {paymentMethod === "cod" ? "← Back to Online Gateways (Razorpay/Payoneer)" : "Or choose Cash on Delivery (COD)"}
-                  </button>
-                </div>
-
-                {/* RAZORPAY NOTICE */}
-                {paymentMethod === "razorpay" && (
-                  <div className="p-5 bg-[#FAFAFA] border border-[#EAEAEB] rounded-2xl space-y-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs font-bold text-[#3A332C] uppercase tracking-wider">
-                        Razorpay Instant In-Website Popup Checkout
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#7A7065] leading-relaxed">
-                      Clicking <strong>Pay with Razorpay</strong> will open the official <strong>Razorpay popup modal</strong> directly on this screen. You can pay securely with Google Pay, PhonePe, Paytm, BHIM, Credit/Debit Cards, or NetBanking.
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-1 text-[10px] text-[#8C7A63]">
-                      <span className="bg-white px-2 py-1 border border-[#DFD8CC] rounded-lg font-semibold">GPay</span>
-                      <span className="bg-white px-2 py-1 border border-[#DFD8CC] rounded-lg font-semibold">PhonePe</span>
-                      <span className="bg-white px-2 py-1 border border-[#DFD8CC] rounded-lg font-semibold">Paytm</span>
-                      <span className="bg-white px-2 py-1 border border-[#DFD8CC] rounded-lg font-semibold">Visa / Mastercard</span>
-                      <span className="bg-white px-2 py-1 border border-[#DFD8CC] rounded-lg font-semibold">50+ Banks</span>
-                    </div>
-                  </div>
-                )}
 
                 {/* PAYONEER NOTICE */}
-                {paymentMethod === "payoneer" && (
-                  <div className="p-5 bg-[#FAFAFA] border border-[#EAEAEB] rounded-2xl space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse" />
-                        <span className="text-xs font-bold text-[#3A332C] uppercase tracking-wider">
-                          Payoneer International In-Website Modal
-                        </span>
-                      </div>
-                      <span className="text-xs font-bold text-[#C19A6B]">
-                        {getForeignAmountString(grandTotalINR)}
+                <div className="p-5 bg-[#FAF8F5] border border-[#4A1017]/20 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-pulse" />
+                      <span className="text-xs font-bold text-[#2B070B] uppercase tracking-wider">
+                        Payoneer International Secure Checkout
                       </span>
                     </div>
-                    <p className="text-xs text-[#7A7065] leading-relaxed">
-                      Designed for our global patrons. Clicking <strong>Proceed to Payoneer</strong> will open the <strong>Payoneer Checkout Window</strong> inside the website to transfer in USD, EUR, or GBP directly from your Payoneer account or global bank.
-                    </p>
-                  </div>
-                )}
-
-                {/* COD NOTICE */}
-                {paymentMethod === "cod" && (
-                  <div className="p-5 bg-[#FAFAFA] border border-[#EAEAEB] rounded-2xl space-y-2">
-                    <span className="text-xs text-[#3A332C] font-semibold block">
-                      Pay upon Delivery at Your Doorstep
+                    <span className="text-xs font-bold text-[#15803D]">
+                      {getForeignAmountString(grandTotalINR)}
                     </span>
-                    <p className="text-xs text-[#7A7065] leading-relaxed">
-                      You can pay in cash or via digital UPI QR scan directly to our logistics partner when your handcrafted carpet arrives.
-                    </p>
                   </div>
-                )}
+                  <p className="text-xs text-[#5A4E42] leading-relaxed">
+                    Designed for our global patrons. Clicking <strong>Proceed to Payoneer</strong> will open our official <strong>NR Enterprises Payoneer Payment Window</strong> to complete your transfer securely in USD from anywhere in the world.
+                  </p>
+                </div>
 
               </div>
 
               {/* 5. NOTES */}
-              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-none shadow-sm">
+              <div className="bg-white p-5 sm:p-8 border border-[#4A1017]/20 rounded-xl shadow-sm">
                 <label className="block text-xs uppercase tracking-widest text-[#8C6B38] font-bold mb-2">
                   Special Delivery Notes (Optional)
                 </label>
@@ -1007,7 +920,7 @@ export default function CheckoutPage() {
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
                   placeholder="Gate code, landmark direction, or preferred delivery timing..."
-                  className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-none"
+                  className="w-full bg-[#FAF8F5] border border-[#4A1017]/20 p-3.5 text-sm text-[#2B070B] outline-none focus:border-[#4A1017] rounded-xl"
                 />
               </div>
 
@@ -1015,7 +928,7 @@ export default function CheckoutPage() {
 
             {/* RIGHT: ORDER SUMMARY */}
             <div className="w-full lg:w-5/12">
-              <div className="sticky top-32 bg-white p-5 sm:p-8 border border-[#4A1017]/25 shadow-xl rounded-none">
+              <div className="sticky top-32 bg-white p-5 sm:p-8 border border-[#4A1017]/25 shadow-xl rounded-xl">
                 <h2 className="text-base uppercase tracking-widest text-[#2B070B] font-bold pb-4 border-b border-[#4A1017]/15 mb-6">
                   Order Summary ({cartItems.length})
                 </h2>
@@ -1024,7 +937,7 @@ export default function CheckoutPage() {
                 <div className="divide-y divide-[#4A1017]/10 max-h-72 overflow-y-auto custom-scrollbar mb-6 pr-1">
                   {cartItems.map((item, idx) => (
                     <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-center gap-4">
-                      <div className="w-16 h-16 bg-[#FAF8F5] rounded-none overflow-hidden relative shrink-0 border border-[#4A1017]/20 p-1 flex items-center justify-center">
+                      <div className="w-16 h-16 bg-[#FAF8F5] rounded-xl overflow-hidden relative shrink-0 border border-[#4A1017]/20 p-1 flex items-center justify-center">
                         {item.image && (
                           item.image.startsWith("data:") ? (
                             <img
@@ -1045,7 +958,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         {item.isCustom && (
-                          <span className="bg-[#4A1017] text-[#FAF5EB] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-none inline-block mb-1 border border-[#FAF5EB]/40">
+                          <span className="bg-[#4A1017] text-[#FAF5EB] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-xl inline-block mb-1 border border-[#FAF5EB]/40">
                             CUSTOM ORDER
                           </span>
                         )}
@@ -1058,8 +971,8 @@ export default function CheckoutPage() {
                         {item.isCustom && item.customDetails && (
                           <div className="flex items-center gap-1.5 mt-1 text-[10px] text-[#8C6B38]">
                             <span>Fibers:</span>
-                            <span className="w-2.5 h-2.5 rounded-none border border-black/20" style={{ backgroundColor: item.customDetails.brownFiberColor }} title="1st Fiber" />
-                            <span className="w-2.5 h-2.5 rounded-none border border-black/20" style={{ backgroundColor: item.customDetails.whiteFiberColor }} title="2nd Fiber" />
+                            <span className="w-2.5 h-2.5 rounded-xl border border-black/20" style={{ backgroundColor: item.customDetails.brownFiberColor }} title="1st Fiber" />
+                            <span className="w-2.5 h-2.5 rounded-xl border border-black/20" style={{ backgroundColor: item.customDetails.whiteFiberColor }} title="2nd Fiber" />
                           </div>
                         )}
                         <div className="text-xs text-[#8C6B38] mt-1">Qty: {item.quantity || 1}</div>
@@ -1111,15 +1024,15 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Place Order CTA in Royal Maroon */}
+                {/* Place Order CTA in Classic Payment Green */}
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full mt-8 bg-[#4A1017] hover:bg-[#380C11] text-[#FAF5EB] hover:text-white border border-[#FAF5EB]/40 py-4.5 px-6 text-xs tracking-[0.2em] uppercase font-bold transition-all duration-300 rounded-none shadow-xl disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full mt-8 bg-[#16A34A] hover:bg-[#15803D] text-white border border-[#16A34A]/40 py-4.5 px-6 text-xs tracking-[0.2em] uppercase font-bold transition-all duration-200 rounded-xl shadow-lg hover:shadow-xl disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <>
-                      <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-none animate-spin" />
+                      <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-xl animate-spin" />
                       <span>Processing Atelier Order...</span>
                     </>
                   ) : paymentMethod === "razorpay" ? (
@@ -1153,110 +1066,190 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      {/* 🌟 PAYONEER IN-WEBSITE POPUP MODAL */}
+      {/* 🌟 PAYONEER IN-WEBSITE POPUP MODAL (COMPACT ROYAL MAROON + ROUNDED + FULL BLUR) */}
       <AnimatePresence>
         {showPayoneerModal && (
-          <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#120305]/70 backdrop-blur-md">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.94, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white max-w-lg w-full rounded-3xl shadow-2xl border border-[#DFD8CC] overflow-hidden"
+              exit={{ opacity: 0, scale: 0.94, y: 14 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-[#FAF8F5] max-w-[490px] w-full rounded-2xl shadow-[0_24px_70px_rgba(12,2,4,0.65)] border border-[#4A1017]/50 overflow-hidden"
             >
-              {/* Modal Header */}
-              <div className="bg-[#3A332C] text-[#F5F5F7] p-6 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#C19A6B] font-bold block mb-1">
-                    Payoneer International Gateway
-                  </span>
-                  <h3 className="font-serif text-xl">Complete Your Transfer</h3>
+              {/* Subtle Gold Top Trim */}
+              <div className="h-[3px] w-full bg-gradient-to-r from-[#8C6B38] via-[#E5C158] to-[#8C6B38]" />
+
+              {/* Compact Modal Header */}
+              <div className="bg-gradient-to-br from-[#2B070B] via-[#3D0C12] to-[#240609] text-[#FAF5EB] px-5 py-3.5 flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <svg className="h-7 w-auto" viewBox="0 0 112 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Payoneer">
+                    <circle cx="13" cy="13" r="9" stroke="url(#payoneerModalHeaderGrad)" strokeWidth="3.2" fill="none" />
+                    <defs>
+                      <linearGradient id="payoneerModalHeaderGrad" x1="4" y1="4" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#FF4800" />
+                        <stop offset="0.5" stopColor="#FF007A" />
+                        <stop offset="1" stopColor="#7928CA" />
+                      </linearGradient>
+                    </defs>
+                    <text x="28" y="18" fill="#FAF5EB" fontFamily="sans-serif" fontSize="15" fontWeight="700" letterSpacing="-0.3">
+                      payoneer
+                    </text>
+                  </svg>
+                  <h3 className="font-serif text-[17px] leading-snug text-[#FAF5EB]">
+                    Complete Your Transfer
+                  </h3>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowPayoneerModal(false)}
-                  className="text-[#DFD8CC] hover:text-white text-xl font-light cursor-pointer"
+                  onClick={() => {
+                    setShowPayoneerModal(false);
+                    setPayoneerModalError("");
+                  }}
+                  aria-label="Close Payoneer modal"
+                  className="w-7 h-7 rounded-lg flex items-center justify-center border border-[#FAF5EB]/25 text-[#FAF5EB]/80 hover:text-white hover:border-[#E5C158] hover:bg-[#4A1017] transition-all text-xs cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
-              {/* Modal Body */}
-              <div className="p-6 sm:p-8 space-y-6 max-h-[80vh] overflow-y-auto">
-                {/* Amount to Pay */}
-                <div className="bg-[#FAFAFA] p-4 rounded-2xl border border-[#EAEAEB] flex items-center justify-between">
+              {/* Compact Modal Body */}
+              <div className="p-4 sm:p-5 space-y-3.5">
+                {/* Amount Due & Order ID */}
+                <div className="bg-white px-4 py-3 rounded-xl border border-[#4A1017]/15 shadow-2xs flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-xs text-[#8C7A63] block uppercase tracking-wider">
+                    <span className="text-[9.5px] text-[#8C6B38] block uppercase tracking-[0.18em] font-bold">
                       Amount Due
                     </span>
-                    <span className="text-2xl font-serif font-bold text-[#C19A6B]">
+                    <span className="text-2xl font-serif font-bold text-[#2B070B] tracking-tight leading-tight">
                       {getForeignAmountString(grandTotalINR)}
                     </span>
                   </div>
-                  <span className="text-xs text-[#7A7065]">
-                    Order #{pendingOrderData?.id}
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText("orderId", pendingOrderData?.id || "")}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FAF5EB] border border-[#4A1017]/20 text-[10.5px] font-mono font-bold text-[#2B070B] hover:border-[#4A1017] transition-colors cursor-pointer"
+                    title="Copy Order ID"
+                  >
+                    <span>#{pendingOrderData?.id}</span>
+                    <span className="text-[9.5px] font-sans uppercase text-[#8C6B38]">
+                      {copiedField === "orderId" ? "✓" : "Copy"}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Inline 3-Step Strip */}
+                <div className="flex items-center justify-between bg-[#FAF5EB] border border-[#4A1017]/12 rounded-xl px-3 py-2 text-[10px] font-bold text-[#2B070B] uppercase tracking-wider">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-[#2B070B] text-[#E5C158] text-[9px] flex items-center justify-center">1</span>
+                    Open Link
+                  </span>
+                  <span className="text-[#8C6B38]/60">→</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-[#2B070B] text-[#E5C158] text-[9px] flex items-center justify-center">2</span>
+                    Pay USD
+                  </span>
+                  <span className="text-[#8C6B38]/60">→</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-[#2B070B] text-[#E5C158] text-[9px] flex items-center justify-center">3</span>
+                    Add Ref ID
                   </span>
                 </div>
 
-                {/* Payoneer Details */}
-                <div className="space-y-3">
-                  <span className="text-xs uppercase tracking-wider text-[#3A332C] font-bold block">
-                    NR Enterprises Payoneer Receiving Account
-                  </span>
-                  
-                  <div className="bg-[#F5F5F7] p-4 rounded-2xl border border-[#DFD8CC] space-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-[#8C7A63]">Beneficiary:</span>
-                      <span className="font-bold text-[#3A332C]">{paymentSettings.payoneer_account_name}</span>
+                {/* Receiving Account + Official Payoneer QR Code */}
+                <div className="bg-white rounded-xl border border-[#4A1017]/15 p-3 flex items-center gap-3.5">
+                  <div className="shrink-0 flex flex-col items-center">
+                    <div className="w-24 h-24 rounded-lg border border-[#4A1017]/15 bg-white p-1 shadow-2xs">
+                      <img
+                        src="/payoneer-qr.png"
+                        alt="Scan Payoneer QR to Pay"
+                        className="w-full h-full object-contain rounded"
+                      />
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#8C7A63]">Payoneer Email:</span>
-                      <span className="font-bold text-[#3A332C]">{paymentSettings.payoneer_email}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#8C6B38] mt-1">
+                      Scan to Pay
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2 text-xs">
+                    <div>
+                      <span className="text-[9.5px] uppercase tracking-wider text-[#7A7065] block">
+                        Beneficiary
+                      </span>
+                      <span className="font-bold text-[#2B070B] truncate block">
+                        {paymentSettings.payoneer_account_name}
+                      </span>
                     </div>
-                    {paymentSettings.payoneer_details && (
-                      <div className="pt-2 border-t border-[#DFD8CC] text-[11px] text-[#7A7065]">
-                        {paymentSettings.payoneer_details}
-                      </div>
-                    )}
+                    <div className="pt-1.5 border-t border-[#4A1017]/10">
+                      <span className="text-[9.5px] uppercase tracking-wider text-[#7A7065] block mb-0.5">
+                        Payoneer Email
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText("email", paymentSettings.payoneer_email || "")}
+                        className="w-full flex items-center justify-between gap-1.5 font-bold text-[#2B070B] hover:text-[#4A1017] cursor-pointer text-left"
+                        title="Copy Payoneer email"
+                      >
+                        <span className="truncate text-[11.5px]">{paymentSettings.payoneer_email}</span>
+                        <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#FAF5EB] border border-[#4A1017]/20 text-[#8C6B38] shrink-0">
+                          {copiedField === "email" ? "✓" : "Copy"}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Direct Pay Link if configured */}
+                {/* Direct Pay Link CTA */}
                 {paymentSettings.payoneer_payment_url && (
-                  <div>
-                    <a
-                      href={paymentSettings.payoneer_payment_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full block text-center bg-[#C19A6B] text-white py-3.5 text-xs uppercase tracking-widest font-bold hover:bg-[#3A332C] transition-colors rounded-full shadow-sm"
-                    >
-                      Open Payoneer Payment Link ↗
-                    </a>
-                  </div>
+                  <a
+                    href={paymentSettings.payoneer_payment_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[11.5px] uppercase tracking-[0.18em] font-bold transition-all duration-200 shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    <span>Open Payoneer Payment Link</span>
+                    <span className="text-xs">↗</span>
+                  </a>
                 )}
 
-                {/* Transaction ID / Reference Input */}
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-[#8C7A63] font-bold mb-1.5">
-                    Payoneer Transaction ID / Reference (Optional)
+                {/* Transaction ID Input */}
+                <div className="space-y-1">
+                  <label className="block text-[10px] uppercase tracking-[0.15em] text-[#2B070B] font-bold">
+                    Payoneer Transaction ID / Reference *
                   </label>
                   <input
                     type="text"
                     value={payoneerRef}
-                    onChange={(e) => setPayoneerRef(e.target.value)}
-                    placeholder="e.g. Transaction ID or Sender Email"
-                    className="w-full bg-[#F5F5F7] border border-[#DFD8CC] p-3.5 text-sm text-[#3A332C] outline-none focus:border-[#C19A6B] rounded-2xl"
+                    onChange={(e) => {
+                      setPayoneerRef(e.target.value);
+                      if (payoneerModalError) setPayoneerModalError("");
+                    }}
+                    placeholder="e.g. Transaction ID or Payer Email"
+                    className={`w-full bg-white border px-3.5 py-2.5 text-sm text-[#2B070B] placeholder-[#8C7A63]/70 outline-none transition-colors rounded-xl ${
+                      payoneerModalError
+                        ? "border-red-600 focus:border-red-700"
+                        : "border-[#4A1017]/20 focus:border-[#4A1017]"
+                    }`}
                   />
-                  <span className="text-[10px] text-[#8C7A63] mt-1 block">
-                    Enter your Payoneer payment reference or registered email for instant verification.
-                  </span>
+                  {payoneerModalError ? (
+                    <p className="text-[10.5px] font-semibold text-red-700">
+                      {payoneerModalError}
+                    </p>
+                  ) : (
+                    <p className="text-[10px] text-[#7A7065]">
+                      Mention Order <strong>#{pendingOrderData?.id}</strong> in the Payoneer payment note.
+                    </p>
+                  )}
                 </div>
 
-                {/* Confirm Button */}
-                <div className="pt-4 border-t border-[#DFD8CC] flex gap-3">
+                {/* Action Buttons */}
+                <div className="pt-2 flex gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setShowPayoneerModal(false)}
-                    className="w-1/3 py-3.5 border border-[#DFD8CC] text-xs uppercase tracking-wider font-bold text-[#7A7065] hover:bg-[#F5F5F7] rounded-full cursor-pointer"
+                    onClick={() => {
+                      setShowPayoneerModal(false);
+                      setPayoneerModalError("");
+                    }}
+                    className="w-1/3 py-2.5 rounded-xl border border-[#4A1017]/25 bg-white text-[11px] uppercase tracking-[0.14em] font-bold text-[#5A4E42] hover:bg-[#FAF5EB] hover:text-[#2B070B] transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1264,10 +1257,19 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={handlePayoneerConfirm}
                     disabled={isSubmitting}
-                    className="w-2/3 bg-[#3A332C] text-[#F5F5F7] py-3.5 text-xs uppercase tracking-widest font-bold hover:bg-[#C19A6B] transition-colors rounded-full shadow-md disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-2/3 py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-[11.5px] uppercase tracking-[0.16em] font-bold transition-all shadow-md disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isSubmitting ? "Confirming..." : "Confirm & Place Order"}
                   </button>
+                </div>
+
+                {/* Tiny Security Note */}
+                <div className="flex items-center justify-center gap-1.5 text-[9.5px] text-[#7A7065] uppercase tracking-[0.14em] pt-0.5">
+                  <svg className="w-2.5 h-2.5 text-[#8C6B38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span>Secured by NR Enterprises Atelier</span>
                 </div>
               </div>
             </motion.div>

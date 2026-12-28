@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     } = body;
 
     const newRequest = {
-      orderCode: orderCode || `RZ-CUST-${Math.floor(100000 + Math.random() * 900000)}`,
+      orderCode: orderCode || `NR-CUST-${Math.floor(100000 + Math.random() * 900000)}`,
       customerName: customerName || "Anonymous Patron",
       customerEmail: customerEmail || "",
       customerPhone: customerPhone || "",

@@ -1025,7 +1025,7 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
                         {/* Top Badges */}
                         {itemDiscount > 0 ? (
                           <span className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 bg-[#1B4D3E] text-white border border-[#26624F] text-[9.5px] sm:text-[10.5px] font-heading font-bold uppercase tracking-wider px-2 sm:px-2.5 py-0.5 rounded-md shadow-sm z-10 pointer-events-none">
-                            -{itemDiscount}%
+                            {itemDiscount}% OFF
                           </span>
                         ) : item.badge ? (
                           <span className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 bg-white/95 text-[#2B070B] text-[9.5px] sm:text-[10px] font-heading font-bold tracking-wider px-2.5 py-0.5 rounded-md shadow-sm border border-[#4A1017]/20 z-10 pointer-events-none">

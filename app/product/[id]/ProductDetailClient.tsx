@@ -63,15 +63,12 @@ export default function ProductDetailClient({
   }, [product]);
 
   const getInitialColor = (prod: any) => {
-    if (!prod) return "Original Tone";
+    if (!prod) return "";
     const cvs = getColorVariants(prod);
     if (cvs && cvs.length > 0) {
       return cvs[0].color;
     }
-    if (prod.color && typeof prod.color === "string" && prod.color.trim()) {
-      return prod.color.trim();
-    }
-    return "Original Tone";
+    return "";
   };
   const [selectedColor, setSelectedColor] = useState<string>(getInitialColor(initialMapped));
   const [sizeViewMode, setSizeViewMode] = useState<"dropdown" | "grid">("dropdown");
@@ -99,46 +96,13 @@ export default function ProductDetailClient({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Dynamic curated colors for dropdown
+  // Real Etsy / Admin linked colors only (no fake hardcoded fallback colors)
   const availableColors = useMemo(() => {
     if (activeColorVariants && activeColorVariants.length > 0) {
       return activeColorVariants.map((cv) => cv.color);
     }
-    const list: string[] = [];
-    const primary = product?.color?.trim();
-    if (primary) {
-      list.push(`${primary} (As Pictured)`);
-      if (primary.includes("/") || primary.includes(",")) {
-        primary
-          .split(/[/,]+/)
-          .map((s: string) => s.trim())
-          .filter(Boolean)
-          .forEach((c: string) => {
-            if (!list.includes(c)) list.push(c);
-          });
-      }
-    } else {
-      list.push("Original Tone (As Pictured)");
-    }
-
-    const curated = [
-      "Warm Ivory / Cream",
-      "Natural Beige / Oat",
-      "Midnight Navy Blue",
-      "Terracotta Rust",
-      "Forest Olive Sage",
-      "Muted Charcoal Grey",
-      "Golden Sand",
-    ];
-    curated.forEach((c) => {
-      const base = c.toLowerCase().split(" ")[0];
-      if (!list.some((item) => item.toLowerCase().includes(base))) {
-        list.push(c);
-      }
-    });
-
-    return list;
-  }, [product?.color, activeColorVariants]);
+    return [];
+  }, [activeColorVariants]);
 
   const getInitialActiveImg = (prod: any) => {
     if (!prod) return "";
@@ -178,6 +142,65 @@ export default function ProductDetailClient({
   const [isDragging, setIsDragging] = useState(false);
   const [imageFit, setImageFit] = useState<"contain" | "cover">("cover");
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // 🖼️ Full-Screen Lightbox Zoom & Pan States (RugZora parity)
+  const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
+  const [fsZoom, setFsZoom] = useState(1);
+  const [fsPan, setFsPan] = useState({ x: 0, y: 0 });
+  const [fsIsDragging, setFsIsDragging] = useState(false);
+  const [isFsImageLoading, setIsFsImageLoading] = useState(false);
+  const fsDragStartRef = useRef({ x: 0, y: 0, startPanX: 0, startPanY: 0 });
+  const fsPinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const getFullResImageUrl = (url: string) => {
+    if (!url) return "";
+    if (url.includes("etsystatic.com")) {
+      return url.replace(/\/il_[0-9]+x[0-9N]+\./, "/il_fullxfull.");
+    }
+    return url;
+  };
+
+  const handleFsZoomChange = (newZoom: number) => {
+    const clamped = Math.min(4, Math.max(1, Number(newZoom.toFixed(2))));
+    setFsZoom(clamped);
+    if (clamped <= 1) {
+      setFsPan({ x: 0, y: 0 });
+    }
+  };
+
+  useEffect(() => {
+    if (!isFullscreenOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const imgs =
+      Array.isArray(product?.images) && product.images.length > 0
+        ? product.images
+        : [product?.image || ""];
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsFullscreenOpen(false);
+      } else if (e.key === "ArrowLeft" && imgs.length > 1) {
+        const curIdx = imgs.indexOf(activeImage || imgs[0]);
+        const prevIdx = (curIdx - 1 + imgs.length) % imgs.length;
+        setActiveImage(imgs[prevIdx]);
+        setFsZoom(1);
+        setFsPan({ x: 0, y: 0 });
+      } else if (e.key === "ArrowRight" && imgs.length > 1) {
+        const curIdx = imgs.indexOf(activeImage || imgs[0]);
+        const nextIdx = (curIdx + 1) % imgs.length;
+        setActiveImage(imgs[nextIdx]);
+        setFsZoom(1);
+        setFsPan({ x: 0, y: 0 });
+      }
+    };
+
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [isFullscreenOpen, activeImage, product]);
   const dragStartRef = useRef({ x: 0, y: 0, startPanX: 0, startPanY: 0 });
 
   const handleShare = async () => {
@@ -315,8 +338,8 @@ export default function ProductDetailClient({
             setActiveImage(colorVariants[0].image);
           }
         }
-      } else if (data.color && (!selectedColor || selectedColor === "Original Tone")) {
-        setSelectedColor(data.color.trim());
+      } else {
+        setSelectedColor("");
       }
 
       const imgs = Array.isArray(data.images) && data.images.length > 0 ? data.images : [data.image || ""];
@@ -592,6 +615,15 @@ export default function ProductDetailClient({
     router.push("/checkout");
   };
 
+  // Allow floating Buy Now button on product pages to trigger current selection checkout
+  const buyNowRef = useRef<() => void>(() => {});
+  buyNowRef.current = handleBuyItNow;
+  useEffect(() => {
+    const onTriggerBuyNow = () => buyNowRef.current();
+    window.addEventListener("trigger-product-buy-now", onTriggerBuyNow);
+    return () => window.removeEventListener("trigger-product-buy-now", onTriggerBuyNow);
+  }, []);
+
   const toggleWishlist = () => {
     if (!product) return;
     const wishlist = JSON.parse(localStorage.getItem("nrenterprises_wishlist") || "[]");
@@ -696,35 +728,27 @@ export default function ProductDetailClient({
                 </div>
               )}
 
-              {/* 🔀 Fit / Fill View Toggle Button (More Compact on Mobile) */}
+              {/* 🔍 Full-Screen Rug Viewer Button (RugZora Style) */}
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setImageFit((prev) => (prev === "contain" ? "cover" : "contain"));
+                  setFsZoom(1);
+                  setFsPan({ x: 0, y: 0 });
+                  setIsFsImageLoading(true);
+                  setIsFullscreenOpen(true);
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
                 }}
                 className="absolute top-2.5 sm:top-4 left-2.5 sm:left-4 z-20 flex items-center gap-1 sm:gap-1.5 bg-white/90 hover:bg-white text-[#2B2520] backdrop-blur-md px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-[#EAEAEB] shadow-sm text-[9.5px] sm:text-[11px] font-heading font-bold uppercase tracking-wider transition-all cursor-pointer group/fit"
-                title={imageFit === "cover" ? "Switch to Full Rug (Uncropped View)" : "Switch to Fill Frame (Edge-to-edge)"}
+                title="Open Full Rug Screen (Zoom In & Out)"
               >
-                {imageFit === "cover" ? (
-                  <>
-                    <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C19A6B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                    </svg>
-                    <span>Full Rug</span>
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C19A6B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 4H4v4m0 8v4h4m8-16h4v4m-4 12h4v-4" />
-                    </svg>
-                    <span>Fill Frame</span>
-                  </>
-                )}
+                <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C19A6B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span>Full Rug</span>
               </button>
 
               {images.map((img: string, idx: number) => {
@@ -1061,7 +1085,8 @@ export default function ProductDetailClient({
                 </div>
               )}
 
-              {/* 2. Color Dropdown */}
+              {/* 2. Color Dropdown (Shown ONLY when real Etsy/admin color variants exist) */}
+              {availableColors.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-sm font-heading font-semibold text-[#2B070B]">
@@ -1137,6 +1162,7 @@ export default function ProductDetailClient({
                   )}
                 </div>
               </div>
+              )}
 
               {/* 3. Quantity Dropdown */}
               <div>
@@ -1190,18 +1216,19 @@ export default function ProductDetailClient({
 
             </div>
 
-            {/* 🔢 Action Buttons */}
+            {/* 🔢 Action Buttons (Exact Luxury Pill Layout) */}
             <div className="space-y-3 mb-8">
-              {/* Row 1: Add to Bag */}
+              {/* Row 1: Full-width Add to Bag */}
               <div className="w-full">
                 <button
                   type="button"
                   onClick={handleAddToCart}
                   disabled={isAddingToCart}
-                  className={`w-full py-3.5 sm:py-4 px-3 sm:px-6 rounded-xl font-heading font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-lg cursor-pointer flex items-center justify-center gap-2 text-center ${isInCart
-                    ? "bg-[#2B070B] hover:bg-[#3D0C12] text-[#FAF5EB] border border-[#4A1017]"
-                    : "bg-[#2B070B] hover:bg-[#1F0508] text-[#FAF5EB] hover:text-white border border-[#4A1017]/50"
-                    }`}
+                  className={`w-full py-3.5 sm:py-4 px-5 rounded-full font-heading font-bold text-xs uppercase tracking-[0.14em] transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer flex items-center justify-center gap-2 text-center ${
+                    isInCart
+                      ? "bg-[#2B070B] hover:bg-[#3D0C12] text-[#FAF5EB] border border-[#4A1017]"
+                      : "bg-[#2B070B] hover:bg-[#1F0508] text-[#FAF5EB] hover:text-white border border-[#4A1017]/50"
+                  }`}
                 >
                   {isAddingToCart ? (
                     <span className="flex items-center justify-center gap-1.5">
@@ -1211,46 +1238,51 @@ export default function ProductDetailClient({
                   ) : isInCart ? (
                     <span>✓ In Bag • Add Another</span>
                   ) : (
-                    <>
-                      <svg className="w-4 h-4 text-[#D4AF37] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                      </svg>
-                      <span>Add to Bag</span>
-                    </>
+                    <span>Add to Bag</span>
                   )}
                 </button>
               </div>
 
-              {/* Row 2: Instant Buy It Now Button (Warm Camel Artisan Gold) */}
+              {/* Row 2: Instant Buy It Now Button (Warm Camel Gold Pill) */}
               <button
                 type="button"
                 onClick={handleBuyItNow}
-                className="w-full py-3.5 sm:py-4 px-6 rounded-xl font-heading font-bold text-xs sm:text-sm uppercase tracking-widest bg-[#C19A6B] hover:bg-[#2B070B] text-white transition-all duration-300 shadow-md hover:shadow-xl cursor-pointer flex items-center justify-center gap-2 border border-[#C19A6B]/30"
+                className="w-full py-3.5 sm:py-4 px-6 rounded-full font-heading font-bold text-xs sm:text-sm uppercase tracking-[0.16em] bg-[#B8976F] hover:bg-[#A6845B] text-white transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer flex items-center justify-center gap-2"
               >
-                <svg className="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
                 <span>Buy It Now</span>
               </button>
 
-              {/* Row 3: Order on Etsy (Direct Link) */}
-              {(product.etsy_url || product.show_etsy) && (
+              {/* Row 3: Order on WhatsApp + Shop on Etsy */}
+              <div className={`grid gap-3 ${(product.etsy_url || product.show_etsy) ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
                 <a
-                  href={product.etsy_url || "https://www.etsy.com/shop/AHADGLOBALRUGS"}
+                  href={`https://wa.me/919151452441?text=${encodeURIComponent(
+                    `Hi NR Enterprises, I would like to order "${product.name || product.title}" (Size: ${selectedVariant?.size || "Standard"}${selectedColor ? `, Color: ${selectedColor}` : ""}). Please assist me.`
+                  )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-3.5 px-6 rounded-xl font-heading font-bold text-xs uppercase tracking-wider bg-[#F1641E] hover:bg-[#D95314] text-white flex items-center justify-center gap-2 transition-all duration-300 shadow-md hover:shadow-lg cursor-pointer"
-                  title="View and order this listing directly on our official Etsy shop"
+                  className="w-full py-3.5 px-5 rounded-full font-heading font-bold text-xs uppercase tracking-[0.12em] bg-[#25D366] hover:bg-[#1EBE5D] text-white flex items-center justify-center gap-2 transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
                 >
-                  <span className="w-4 h-4 rounded-full bg-white text-[#F1641E] flex items-center justify-center font-bold text-[10px]">
-                    E
-                  </span>
-                  <span>Order on Etsy</span>
-                  <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.25.7-1.44 1.33-2 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.36-5.16-4.56-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .41.01.58.01.19.01.44-.07.69.53.25.6.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.39-.46.53-.15.15-.31.32-.13.62.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.45 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.41-.25.69-.15.28.1 1.77.83 2.07.99.3.15.51.23.58.35.08.13.08.73-.17 1.43z" />
                   </svg>
+                  <span>Order on WhatsApp</span>
                 </a>
-              )}
+
+                {(product.etsy_url || product.show_etsy) && (
+                  <a
+                    href={product.etsy_url || "https://www.etsy.com/shop/AHADGLOBALRUGS"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3.5 px-5 rounded-full font-heading font-bold text-xs uppercase tracking-[0.12em] bg-[#F1641E] hover:bg-[#D95314] text-white flex items-center justify-center gap-2 transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
+                    title="View and order this listing directly on our official Etsy shop"
+                  >
+                    <span>Shop on Etsy</span>
+                    <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </a>
+                )}
+              </div>
 
               {/* Quick Inquire for this Product */}
               <button
@@ -1315,7 +1347,7 @@ export default function ProductDetailClient({
                   </div>
                   <div>
                     <h5 className="font-heading font-bold text-[11px] uppercase tracking-wider text-[#2B070B]">Secure Checkout</h5>
-                    <p className="text-[10.5px] text-[#5A4E42] mt-0.5 leading-snug">PCI-DSS encrypted via Razorpay.</p>
+                    <p className="text-[10.5px] text-[#5A4E42] mt-0.5 leading-snug">Encrypted checkout via Payoneer Global.</p>
                   </div>
                 </div>
               </div>
@@ -1555,7 +1587,7 @@ export default function ProductDetailClient({
                       {/* Top Badges */}
                       {itemDiscount > 0 ? (
                         <span className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 bg-[#1B4D3E] text-white border border-[#26624F] text-[9.5px] sm:text-[10.5px] font-heading font-bold uppercase tracking-wider px-2 sm:px-2.5 py-0.5 rounded-none shadow-sm pointer-events-none z-10">
-                          -{itemDiscount}%
+                          {itemDiscount}% OFF
                         </span>
                       ) : item.badge ? (
                         <span className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 bg-white/95 text-[#2B070B] text-[9.5px] sm:text-[10px] font-heading font-bold tracking-wider px-2.5 py-0.5 rounded-none shadow-sm border border-[#4A1017]/20 pointer-events-none z-10">
@@ -1617,6 +1649,212 @@ export default function ProductDetailClient({
         )}
 
       </div>
+
+      {/* 🖼️ Full-Screen Zoomable Rug Lightbox Modal (RugZora Style) */}
+      {isFullscreenOpen && (
+        <div
+          className="fixed inset-0 z-[130] bg-black/95 backdrop-blur-md flex flex-col select-none animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full Screen Rug Viewer"
+        >
+          {/* Top Bar */}
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 bg-black/40 text-white z-20">
+            <div className="min-w-0 pr-4">
+              <p className="font-heading font-bold text-xs sm:text-sm truncate">
+                {product.title || product.name}
+              </p>
+              <p className="text-[10px] sm:text-xs text-white/60">
+                {images.indexOf(activeImage || images[0]) + 1} / {images.length} • Pinch, scroll, or use slider to zoom
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsFullscreenOpen(false)}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Close Full Screen"
+              title="Close (Esc)"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Center Zoomable & Pannable Image Stage */}
+          <div
+            className={`flex-1 relative overflow-hidden flex items-center justify-center touch-none ${
+              fsZoom > 1 ? (fsIsDragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"
+            }`}
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.25 : -0.25;
+              handleFsZoomChange(fsZoom + delta);
+            }}
+            onDoubleClick={() => {
+              handleFsZoomChange(fsZoom > 1 ? 1 : 2.25);
+            }}
+            onMouseDown={(e) => {
+              if (fsZoom <= 1) return;
+              setFsIsDragging(true);
+              fsDragStartRef.current = {
+                x: e.clientX,
+                y: e.clientY,
+                startPanX: fsPan.x,
+                startPanY: fsPan.y,
+              };
+            }}
+            onMouseMove={(e) => {
+              if (!fsIsDragging || fsZoom <= 1) return;
+              setFsPan({
+                x: fsDragStartRef.current.startPanX + (e.clientX - fsDragStartRef.current.x),
+                y: fsDragStartRef.current.startPanY + (e.clientY - fsDragStartRef.current.y),
+              });
+            }}
+            onMouseUp={() => setFsIsDragging(false)}
+            onMouseLeave={() => setFsIsDragging(false)}
+            onTouchStart={(e) => {
+              if (e.touches.length === 2) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                fsPinchStartRef.current = { dist: Math.hypot(dx, dy), zoom: fsZoom };
+              } else if (e.touches.length === 1 && fsZoom > 1) {
+                setFsIsDragging(true);
+                fsDragStartRef.current = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                  startPanX: fsPan.x,
+                  startPanY: fsPan.y,
+                };
+              }
+            }}
+            onTouchMove={(e) => {
+              if (e.touches.length === 2 && fsPinchStartRef.current) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+                const scale = dist / fsPinchStartRef.current.dist;
+                handleFsZoomChange(fsPinchStartRef.current.zoom * scale);
+              } else if (e.touches.length === 1 && fsIsDragging && fsZoom > 1) {
+                setFsPan({
+                  x: fsDragStartRef.current.startPanX + (e.touches[0].clientX - fsDragStartRef.current.x),
+                  y: fsDragStartRef.current.startPanY + (e.touches[0].clientY - fsDragStartRef.current.y),
+                });
+              }
+            }}
+            onTouchEnd={() => {
+              setFsIsDragging(false);
+              fsPinchStartRef.current = null;
+            }}
+          >
+            {isFsImageLoading && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 z-10 pointer-events-none">
+                <div className="w-8 h-8 border-2 border-[#C19A6B] border-t-transparent rounded-full animate-spin" />
+                <span className="text-[11px] font-heading uppercase tracking-widest text-white/75">
+                  Loading Full Resolution...
+                </span>
+              </div>
+            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getFullResImageUrl(activeImage || images[0])}
+              alt={product.title || product.name}
+              draggable={false}
+              onLoad={() => setIsFsImageLoading(false)}
+              onError={() => setIsFsImageLoading(false)}
+              className={`max-w-[94vw] max-h-[76vh] object-contain select-none pointer-events-none transition-opacity duration-200 ${
+                isFsImageLoading ? "opacity-40" : "opacity-100"
+              }`}
+              style={{
+                transform: `translate3d(${fsPan.x}px, ${fsPan.y}px, 0) scale(${fsZoom})`,
+                transition: fsIsDragging ? "none" : "transform 0.18s cubic-bezier(0.2, 0, 0.2, 1), opacity 0.2s ease",
+              }}
+            />
+
+            {/* Prev / Next Arrows */}
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const curIdx = images.indexOf(activeImage || images[0]);
+                    const prevIdx = (curIdx - 1 + images.length) % images.length;
+                    setIsFsImageLoading(true);
+                    setActiveImage(images[prevIdx]);
+                    handleFsZoomChange(1);
+                  }}
+                  className="absolute left-2.5 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer z-20"
+                  aria-label="Previous Image"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const curIdx = images.indexOf(activeImage || images[0]);
+                    const nextIdx = (curIdx + 1) % images.length;
+                    setIsFsImageLoading(true);
+                    setActiveImage(images[nextIdx]);
+                    handleFsZoomChange(1);
+                  }}
+                  className="absolute right-2.5 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer z-20"
+                  aria-label="Next Image"
+                >
+                  →
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Bottom Zoom Controls Bar */}
+          <div className="px-4 py-3.5 sm:py-4 border-t border-white/10 bg-black/60 backdrop-blur-md flex flex-wrap items-center justify-center gap-3 z-20">
+            <div className="flex items-center gap-2 sm:gap-3 bg-white/10 border border-white/15 px-3.5 py-2 rounded-full text-white">
+              <button
+                type="button"
+                onClick={() => handleFsZoomChange(fsZoom - 0.5)}
+                disabled={fsZoom <= 1}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 disabled:opacity-30 flex items-center justify-center text-base font-bold cursor-pointer disabled:cursor-not-allowed"
+                title="Zoom Out"
+              >
+                −
+              </button>
+              <input
+                type="range"
+                min="1"
+                max="4"
+                step="0.05"
+                value={fsZoom}
+                onChange={(e) => handleFsZoomChange(parseFloat(e.target.value))}
+                className="w-28 sm:w-44 h-1.5 bg-white/25 accent-[#C19A6B] rounded-full cursor-pointer"
+                aria-label="Zoom level"
+              />
+              <button
+                type="button"
+                onClick={() => handleFsZoomChange(fsZoom + 0.5)}
+                disabled={fsZoom >= 4}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 disabled:opacity-30 flex items-center justify-center text-base font-bold cursor-pointer disabled:cursor-not-allowed"
+                title="Zoom In"
+              >
+                +
+              </button>
+              <span className="text-[11px] font-heading font-bold min-w-[40px] text-center text-[#DFD8CC]">
+                {Math.round(fsZoom * 100)}%
+              </span>
+              {fsZoom > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleFsZoomChange(1)}
+                  className="ml-1 px-2.5 py-0.5 rounded-full bg-[#C19A6B] text-white text-[10px] font-heading font-bold uppercase tracking-wider cursor-pointer hover:bg-[#a88255]"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

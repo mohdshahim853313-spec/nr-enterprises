@@ -218,7 +218,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { listingIds = [], syncAll = false, markupPercent = 0 } = body;
+    const { listingIds = [], syncAll = false, markupPercent = 0, discountPercent = 56 } = body;
+    const safeDiscount = Math.max(0, Math.min(95, Number(discountPercent) || 0));
+    const saleMultiplier = 1 - safeDiscount / 100;
 
     // 1. Fetch listings from Etsy (bidirectional merge to cover all listings > 100)
     const listingsMap = new Map<number, any>();
@@ -290,11 +292,14 @@ export async function POST(req: Request) {
         const rawEtsyPrice = listing.price?.amount
           ? Math.round(listing.price.amount / listing.price.divisor)
           : 5000;
-        const basePriceNum = Math.round(rawEtsyPrice * markupMultiplier);
-        const originalPriceNum = Math.round(basePriceNum * 1.5); // 33% discount display
+        const originalPriceNum = Math.round(rawEtsyPrice * markupMultiplier);
+        const basePriceNum = safeDiscount > 0
+          ? Math.max(1, Math.round(originalPriceNum * saleMultiplier))
+          : originalPriceNum;
 
         // Fetch all images for this listing from Etsy
         let imageUrls: string[] = [];
+        const imageIdToUrl = new Map<string, string>();
         try {
           const imgRes = await fetch(
             `https://openapi.etsy.com/v3/application/listings/${listing.listing_id}/images`,
@@ -302,9 +307,14 @@ export async function POST(req: Request) {
           );
           if (imgRes.ok) {
             const imgData = await imgRes.json();
-            imageUrls = (imgData.results || []).map(
-              (i: any) => i.url_fullxfull || i.url_570xN
-            );
+            const sortedImgs = (imgData.results || []).sort((a: any, b: any) => (a.rank || 0) - (b.rank || 0));
+            imageUrls = sortedImgs.map((i: any) => {
+              const url = i.url_fullxfull || i.url_570xN;
+              if (i.listing_image_id && url) {
+                imageIdToUrl.set(String(i.listing_image_id), url);
+              }
+              return url;
+            });
           }
         } catch (imgErr) {
           console.warn(`Could not fetch images for listing ${listing.listing_id}:`, imgErr);
@@ -314,6 +324,7 @@ export async function POST(req: Request) {
         let variants: any[] = [];
         let detectedSizes: string[] = [];
         const detectedColors: string[] = [];
+        const colorValueIdMap = new Map<string | number, string>();
 
         if (etsyToken) {
           try {
@@ -348,9 +359,14 @@ export async function POST(req: Request) {
                   let sizeName = "";
                   for (const pv of prod.property_values || []) {
                     const pName = (pv.property_name || "").toLowerCase();
-                    if (pName.includes("color")) {
-                      (pv.values || []).forEach((val: string) => {
-                        if (val && val.trim()) colorSet.add(val.trim());
+                    if (pName.includes("color") || pName.includes("colour")) {
+                      (pv.values || []).forEach((val: string, idx: number) => {
+                        if (val && val.trim()) {
+                          const trimmed = val.trim();
+                          colorSet.add(trimmed);
+                          const vid = pv.value_ids?.[idx];
+                          colorValueIdMap.set(vid || trimmed, trimmed);
+                        }
                       });
                     } else {
                       if (pv.values && pv.values.length > 0 && pv.values[0]?.trim()) {
@@ -376,17 +392,19 @@ export async function POST(req: Request) {
 
                 if (sizeMap.size > 0) {
                   variants = Array.from(sizeMap.entries()).map(([sz, info], vIdx) => {
-                    const scaledPrice = Math.max(1, Math.round(info.price * markupMultiplier));
-                    const scaledOrigPrice = Math.round(scaledPrice * 1.5);
+                    const scaledOrigPrice = Math.max(1, Math.round(info.price * markupMultiplier));
+                    const scaledSalePrice = safeDiscount > 0
+                      ? Math.max(1, Math.round(scaledOrigPrice * saleMultiplier))
+                      : scaledOrigPrice;
                     return {
                       size: sz,
                       dimensions: sz.replace(/ ft runner| ft| runner/gi, "").trim(),
                       unit: "ft",
-                      price: String(scaledPrice),
-                      base_price: String(scaledPrice),
+                      price: String(scaledSalePrice),
+                      base_price: String(scaledOrigPrice),
                       original_price: String(scaledOrigPrice),
                       markup_percent: Math.round((markupMultiplier - 1) * 100),
-                      discount_percent: 33,
+                      discount_percent: safeDiscount,
                       sku: info.sku || `${sku}-${vIdx + 1}`,
                     };
                   });
@@ -401,24 +419,39 @@ export async function POST(req: Request) {
 
         // Fallback to standard sizes only if no variations exist on Etsy
         if (variants.length === 0) {
-          variants = STANDARD_SIZES.map((s) => ({
-            size: s.size,
-            dimensions: s.size.replace(" ft", ""),
-            unit: "ft",
-            price: String(Math.round(basePriceNum * s.multiplier)),
-            base_price: String(Math.round(basePriceNum * s.multiplier)),
-            original_price: String(Math.round(originalPriceNum * s.multiplier)),
-            markup_percent: Math.round((markupMultiplier - 1) * 100),
-            discount_percent: 33,
-          }));
+          variants = STANDARD_SIZES.map((s) => {
+            const scaledOrig = Math.round(originalPriceNum * s.multiplier);
+            const scaledSale = safeDiscount > 0
+              ? Math.max(1, Math.round(scaledOrig * saleMultiplier))
+              : scaledOrig;
+            return {
+              size: s.size,
+              dimensions: s.size.replace(" ft", ""),
+              unit: "ft",
+              price: String(scaledSale),
+              base_price: String(scaledOrig),
+              original_price: String(scaledOrig),
+              markup_percent: Math.round((markupMultiplier - 1) * 100),
+              discount_percent: safeDiscount,
+            };
+          });
           detectedSizes = STANDARD_SIZES.map((s) => s.size);
         }
 
-        // Lowest variant price becomes base catalog display price (e.g. ₹1,685+)
-        const minVariantPrice = variants.length > 0
-          ? Math.min(...variants.map((v) => parseFloat(String(v.price).replace(/[^0-9.]/g, "")) || basePriceNum))
+        // Lowest variant price becomes base catalog display price
+        const minVariant = variants.length > 0
+          ? variants.reduce((min, v) => {
+              const vp = parseFloat(String(v.price).replace(/[^0-9.]/g, "")) || basePriceNum;
+              const mp = parseFloat(String(min.price).replace(/[^0-9.]/g, "")) || basePriceNum;
+              return vp < mp ? v : min;
+            }, variants[0])
+          : null;
+        const minVariantPrice = minVariant
+          ? parseFloat(String(minVariant.price).replace(/[^0-9.]/g, "")) || basePriceNum
           : basePriceNum;
-        const minOrigPrice = Math.round(minVariantPrice * 1.5);
+        const minOrigPrice = minVariant
+          ? parseFloat(String(minVariant.original_price || minVariant.base_price).replace(/[^0-9.]/g, "")) || originalPriceNum
+          : originalPriceNum;
 
         const category = inferCategory(listing.title, listing.tags);
         const shape = inferShape(listing.title, listing.tags);
@@ -440,7 +473,7 @@ export async function POST(req: Request) {
           sku: sku,
           price: `₹${minVariantPrice}`,
           original_price: `₹${minOrigPrice}`,
-          discount_percent: 33,
+          discount_percent: safeDiscount,
           category: category,
           shape: shape,
           material: primaryMaterial,
@@ -468,10 +501,36 @@ export async function POST(req: Request) {
           etsy_url: listing.url,
         };
 
-        if (detectedColors.length > 0) {
-          productPayload.color_variants = detectedColors.map((c, cIdx) => ({
-            color: c,
-            image: imageUrls[cIdx] || imageUrls[0] || "",
+        // Build real Etsy color -> variation image mapping (saved in site_content.product_color_variants)
+        let realColorVariants: Array<{ color: string; image: string }> = [];
+        if (colorValueIdMap.size > 0 && etsyToken) {
+          const valueIdToImg = new Map<string | number, string>();
+          try {
+            const viRes = await fetch(
+              `https://openapi.etsy.com/v3/application/shops/${ETSY_SHOP_ID}/listings/${listing.listing_id}/variation-images`,
+              {
+                headers: {
+                  "x-api-key": `${ETSY_API_KEY}:${ETSY_SHARED_SECRET}`,
+                  Authorization: `Bearer ${etsyToken}`,
+                  Accept: "application/json",
+                },
+              }
+            );
+            if (viRes.ok) {
+              const viData = await viRes.json();
+              for (const vi of viData.results || []) {
+                const matchedUrl = imageIdToUrl.get(String(vi.image_id));
+                if (matchedUrl) {
+                  valueIdToImg.set(vi.value_id, matchedUrl);
+                }
+              }
+            }
+          } catch (viErr) {
+            console.warn(`Could not fetch variation images for listing ${listing.listing_id}:`, viErr);
+          }
+          realColorVariants = Array.from(colorValueIdMap.entries()).map(([vid, col]) => ({
+            color: col,
+            image: valueIdToImg.get(vid) || "",
           }));
         }
 
@@ -480,6 +539,7 @@ export async function POST(req: Request) {
           productPayload.images = imageUrls;
         }
 
+        let syncedProductId: string | null = existingProduct?.id || null;
         if (existingProduct?.id) {
           // Update existing product
           const { error: updateErr } = await supabase
@@ -498,7 +558,33 @@ export async function POST(req: Request) {
             .single();
 
           if (insertErr) throw insertErr;
-          results.push({ id: newProd?.id, listing_id: listing.listing_id, action: "inserted" });
+          syncedProductId = newProd?.id || null;
+          results.push({ id: syncedProductId, listing_id: listing.listing_id, action: "inserted" });
+        }
+
+        // Keep site_content.product_color_variants in sync with real Etsy colors only
+        if (syncedProductId) {
+          try {
+            const { data: regRow } = await supabase
+              .from("site_content")
+              .select("data")
+              .eq("id", "product_color_variants")
+              .maybeSingle();
+            const currentReg: Record<string, any> =
+              regRow?.data && typeof regRow.data === "object" ? { ...regRow.data } : {};
+            if (realColorVariants.length > 0) {
+              currentReg[syncedProductId] = realColorVariants;
+            } else {
+              delete currentReg[syncedProductId];
+            }
+            await supabase.from("site_content").upsert({
+              id: "product_color_variants",
+              data: currentReg,
+              updated_at: new Date().toISOString(),
+            });
+          } catch (regErr) {
+            console.warn("Could not update product_color_variants registry:", regErr);
+          }
         }
       } catch (itemErr: any) {
         console.error(`Error syncing listing ${listing.listing_id}:`, itemErr);

@@ -12,6 +12,7 @@ import EtsySyncModal from "@/components/admin/EtsySyncModal";
 import EtsyDeletedManager from "@/components/admin/EtsyDeletedManager";
 import EtsyPackStudioModal from "@/components/admin/EtsyPackStudioModal";
 import BulkPriceMarkupModal from "@/components/admin/BulkPriceMarkupModal";
+import OrdersTrackingManager from "@/components/admin/OrdersTrackingManager";
 import { DEFAULT_FILTER_SETTINGS, FilterSettings } from "@/lib/filterConfig";
 import HeroSlidesManager from "@/components/admin/HeroSlidesManager";
 
@@ -131,11 +132,14 @@ export default function AdminUpload() {
     razorpay_key_id: "",
     razorpay_key_secret: "",
     razorpay_enabled: true,
-    payoneer_email: "",
-    payoneer_account_name: "NR Enterprises Carpets Atelier",
+    payoneer_email: "nasimshah2441@gmail.com",
+    payoneer_account_name: "NR Enterprises Atelier",
     payoneer_payment_url: "",
     payoneer_details: "Payoneer Receiving Account (USD / EUR / GBP)",
     payoneer_enabled: true,
+    resend_api_key: "",
+    admin_notification_email: "nasimshah2441@gmail.com",
+    resend_from_email: "NR Enterprises Atelier <orders@nrenterprisesart.com>",
   });
   const [isSavingPayments, setIsSavingPayments] = useState(false);
   const [paymentSavedSuccess, setPaymentSavedSuccess] = useState(false);
@@ -156,8 +160,8 @@ export default function AdminUpload() {
   // Inquiries State
   const [inquiries, setInquiries] = useState<any[]>([]);
 
-  // Navigation View State: "listings" | "filters" | "blogs" | "payments" | "inquiries" | "etsy_deleted" | "hero_slides"
-  const [adminView, setAdminView] = useState<"listings" | "filters" | "blogs" | "payments" | "inquiries" | "etsy_deleted" | "hero_slides">("listings");
+  // Navigation View State: "listings" | "filters" | "blogs" | "payments" | "inquiries" | "etsy_deleted" | "hero_slides" | "orders"
+  const [adminView, setAdminView] = useState<"listings" | "filters" | "blogs" | "payments" | "inquiries" | "etsy_deleted" | "hero_slides" | "orders">("listings");
 
   const [showCelebration, setShowCelebration] = useState(false);
   const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
@@ -1183,6 +1187,7 @@ export default function AdminUpload() {
               {adminView === "inquiries" && `Customer Inquiries Inbox (${inquiries.length})`}
               {adminView === "etsy_deleted" && "Deleted on Etsy Protection Archive"}
               {adminView === "hero_slides" && "Homepage Hero Carousel (5 Slides)"}
+              {adminView === "orders" && "Orders & Shipment Tracking"}
             </h1>
           </div>
 
@@ -1277,6 +1282,18 @@ export default function AdminUpload() {
               }`}
           >
             <span>💳 Payments</span>
+          </button>
+
+          {/* Tab 4.5: Orders & Tracking */}
+          <button
+            type="button"
+            onClick={() => setAdminView("orders")}
+            className={`py-3 px-3 text-xs font-bold uppercase tracking-wider rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${adminView === "orders"
+                ? "bg-[#1C1917] text-[#FAFAFA] shadow-md border-b-2 border-[#25D366]"
+                : "text-[#7A7065] hover:text-[#1C1917] hover:bg-white"
+              }`}
+          >
+            <span>📦 Orders</span>
           </button>
 
           {/* Tab 5: Customer Inquiries */}
@@ -1646,7 +1663,7 @@ export default function AdminUpload() {
                     type="email"
                     value={paymentConfig.payoneer_email}
                     onChange={(e) => setPaymentConfig({ ...paymentConfig, payoneer_email: e.target.value })}
-                    placeholder="payments@nrenterprises.com"
+                    placeholder="nasimshah2441@gmail.com"
                     className="w-full border border-[#DFD8CC] p-2.5 text-xs focus:outline-none focus:border-[#C19A6B] bg-[#FAFAFA]"
                   />
                 </div>
@@ -1660,6 +1677,57 @@ export default function AdminUpload() {
                     value={paymentConfig.payoneer_payment_url}
                     onChange={(e) => setPaymentConfig({ ...paymentConfig, payoneer_payment_url: e.target.value })}
                     placeholder="https://payoneer.com/..."
+                    className="w-full border border-[#DFD8CC] p-2.5 text-xs focus:outline-none focus:border-[#C19A6B] bg-[#FAFAFA]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* AUTOMATED EMAIL (RESEND / GMAIL) CONFIG */}
+            <div className="bg-white p-5 border border-[#DFD8CC] rounded-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-serif text-base text-[#3A332C] font-bold">Auto Order &amp; Tracking Emails (Resend / Gmail)</h4>
+                  <p className="text-[11px] text-[#7A7065]">
+                    Sends automatic order confirmations, admin alerts &amp; shipment tracking updates via Resend API.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#3A332C] mb-1">
+                    Resend API Key
+                  </label>
+                  <input
+                    type="password"
+                    value={paymentConfig.resend_api_key || ""}
+                    onChange={(e) => setPaymentConfig({ ...paymentConfig, resend_api_key: e.target.value })}
+                    placeholder="re_xxxxxxxxxxxxxxxx"
+                    className="w-full border border-[#DFD8CC] p-2.5 text-xs focus:outline-none focus:border-[#C19A6B] font-mono bg-[#FAFAFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#3A332C] mb-1">
+                    Admin Notification Gmail
+                  </label>
+                  <input
+                    type="email"
+                    value={paymentConfig.admin_notification_email || ""}
+                    onChange={(e) => setPaymentConfig({ ...paymentConfig, admin_notification_email: e.target.value })}
+                    placeholder="nasimshah2441@gmail.com"
+                    className="w-full border border-[#DFD8CC] p-2.5 text-xs focus:outline-none focus:border-[#C19A6B] bg-[#FAFAFA]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#3A332C] mb-1">
+                    From Email (Verified Domain)
+                  </label>
+                  <input
+                    type="text"
+                    value={paymentConfig.resend_from_email || ""}
+                    onChange={(e) => setPaymentConfig({ ...paymentConfig, resend_from_email: e.target.value })}
+                    placeholder="NR Enterprises <orders@nrenterprisesart.com>"
                     className="w-full border border-[#DFD8CC] p-2.5 text-xs focus:outline-none focus:border-[#C19A6B] bg-[#FAFAFA]"
                   />
                 </div>
@@ -1975,6 +2043,9 @@ export default function AdminUpload() {
             </div>
           </div>
         )}
+
+        {/* 🌟 3.5 ORDERS & TRACKING MANAGER */}
+        {adminView === "orders" && <OrdersTrackingManager />}
 
         {/* 🌟 4. PRODUCT LISTING MANAGEMENT (ONLY WHEN adminView === 'listings') */}
         {adminView === "listings" && (

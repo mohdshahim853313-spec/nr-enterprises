@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin", "/admin/*"],
       },
     ],
-    sitemap: "https://nrenterprises.com/sitemap.xml",
+    sitemap: "https://nrenterprisesart.com/sitemap.xml",
   };
 }

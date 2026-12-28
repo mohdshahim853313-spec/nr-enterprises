@@ -110,7 +110,7 @@ export const legacyContent = {
     title: "Commission a Sacred Piece for Your Home",
     description: "Have a custom dimensions requirement or bespoke color palette in mind? Our Bhadohi master artisans weave your personal design to life.",
     btnText: "Start Custom Sizing",
-    btnLink: "/customize",
+    btnLink: "/collections",
     whatsappText: "WhatsApp Concierge",
     whatsappNumber: "919151452441",
   },

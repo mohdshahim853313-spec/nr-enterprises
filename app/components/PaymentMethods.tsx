@@ -3,22 +3,6 @@ import React from "react";
 export default function PaymentMethods() {
   const methods = [
     {
-      name: "Razorpay",
-      title: "Razorpay Secure Gateway",
-      icon: (
-        <svg className="h-3.5 sm:h-5.5 max-w-full w-auto" viewBox="0 0 120 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-          {/* Razorpay Blade Symbol */}
-          <path d="M16.5 2L5 26H11.5L20 2H16.5Z" fill="#0C2340" />
-          <path d="M21 2L15.5 14H21.5L25 2H21Z" fill="#0284C7" />
-          <path d="M12.5 14L8 26H14L17.5 14H12.5Z" fill="#0284C7" />
-          {/* Razorpay Wordmark */}
-          <text x="30" y="19" fill="#0C2340" fontFamily="sans-serif" fontSize="15" fontWeight="bold" letterSpacing="-0.5">
-            Razorpay
-          </text>
-        </svg>
-      ),
-    },
-    {
       name: "Payoneer",
       title: "Payoneer Global Payments",
       icon: (

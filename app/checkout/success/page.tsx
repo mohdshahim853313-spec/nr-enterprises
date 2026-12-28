@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { useCurrency } from "@/context/CurrencyContext";
+import SignedOrderReceipt from "@/app/components/SignedOrderReceipt";
 
 function SuccessContent() {
   const searchParams = useSearchParams();
@@ -14,6 +15,7 @@ function SuccessContent() {
 
   const [order, setOrder] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
   useEffect(() => {
     if (!orderId) {
@@ -82,7 +84,7 @@ function SuccessContent() {
           <div className="inline-flex items-center gap-3 bg-[#F5F5F7] px-6 py-3 border border-[#DFD8CC] rounded-sm text-xs text-[#3A332C]">
             <span className="text-[#8C7A63] uppercase tracking-wider font-semibold">Order Reference:</span>
             <span className="font-mono font-bold text-sm text-[#C19A6B]">
-              #{orderId || "RZ-CONFIRMED"}
+              #{orderId || "NR-CONFIRMED"}
             </span>
           </div>
 
@@ -97,7 +99,11 @@ function SuccessContent() {
                   ✓
                 </span>
                 <span className="text-xs font-bold text-emerald-900 block">Order Placed</span>
-                <span className="text-[10px] text-emerald-700">Payment Secured</span>
+                <span className="text-[10px] text-emerald-700">
+                  {order?.payment_status?.toLowerCase() === "paid" || order?.razorpay_payment_id
+                    ? "Payment Secured"
+                    : "Payment Pending Verification"}
+                </span>
               </div>
 
               <div className="p-4 bg-amber-50/70 border border-amber-300 rounded-sm ring-1 ring-amber-400">
@@ -225,6 +231,16 @@ function SuccessContent() {
 
         {/* ACTIONS */}
         <div className="flex flex-wrap items-center justify-center gap-4">
+          {order?.id && (
+            <Link
+              href={`/track-order?orderId=${encodeURIComponent(order.id)}&email=${encodeURIComponent(
+                order.customer_email || order.customer_phone || ""
+              )}`}
+              className="bg-[#166534] text-white px-8 py-4 text-xs tracking-[0.2em] uppercase font-bold hover:bg-[#14532D] transition-colors rounded-sm shadow-md"
+            >
+              Track Your Order Live →
+            </Link>
+          )}
           <Link
             href="/collections"
             className="bg-[#3A332C] text-[#F5F5F7] px-8 py-4 text-xs tracking-[0.2em] uppercase font-bold hover:bg-[#C19A6B] transition-colors rounded-sm shadow-md"
@@ -238,12 +254,19 @@ function SuccessContent() {
             Go to My Account
           </Link>
           <button
-            onClick={() => window.print()}
-            className="border border-[#DFD8CC] text-[#7A7065] px-6 py-4 text-xs tracking-wider uppercase font-semibold hover:border-[#3A332C] hover:text-[#3A332C] transition-colors rounded-sm"
+            type="button"
+            onClick={() => setIsReceiptOpen(true)}
+            className="bg-[#2B2520] text-white px-6 py-4 text-xs tracking-wider uppercase font-bold hover:bg-[#C19A6B] transition-colors rounded-sm shadow-md cursor-pointer inline-flex items-center gap-2"
           >
-            Print Receipt
+            <span>Download Signed Receipt (PDF)</span>
           </button>
         </div>
+
+        <SignedOrderReceipt
+          order={order || { id: orderId || "NR-CONFIRMED" }}
+          isOpen={isReceiptOpen}
+          onClose={() => setIsReceiptOpen(false)}
+        />
 
       </div>
     </div>

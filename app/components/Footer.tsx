@@ -27,6 +27,7 @@ const FOOTER_SECTIONS: FooterSection[] = [
     title: "Client Care",
     id: "client-care",
     links: [
+      { label: "Track Order", href: "/track-order" },
       { label: "Contact Concierge", href: "/contact" },
       { label: "Follow on Instagram", href: "https://www.instagram.com/nr_enterprises7" },
       { label: "My Account", href: "/account" },
@@ -225,7 +226,7 @@ export default function Footer() {
             </span>
             <span className="text-[#FAF5EB]/40">•</span>
             <span className="text-[11px] text-[#D8C9C5]">
-              Powered by Razorpay &amp; Payoneer
+              Powered by Payoneer Global &amp; Secure Checkout
             </span>
           </div>
           <div className="brightness-90 hover:brightness-100 transition-all">

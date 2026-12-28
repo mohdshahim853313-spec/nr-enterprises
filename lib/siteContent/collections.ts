@@ -18,6 +18,6 @@ export const collectionsContent = {
     title: "Need Custom Architectural Dimensions?",
     description: "Every room has distinct proportions. Configure size, shape, and dual-tone cords through our bespoke studio.",
     ctaText: "Start Custom Order",
-    ctaLink: "/customize",
+    ctaLink: "/collections",
   },
 };

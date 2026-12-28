@@ -86,43 +86,80 @@ export default function QuickInquireDrawer() {
     }
   };
 
+  const isProductPage = Boolean(pathname && pathname.startsWith("/product/"));
+
   return (
     <>
-      {/* Floating Contact Action Button (Synchronized with bottom nav animation) */}
+      {/* Floating Action Button: Buy Now on Product Pages, Contact Atelier elsewhere */}
       <aside
-        aria-label="Contact Atelier"
+        aria-label={isProductPage ? "Buy Now" : "Contact Atelier"}
         className={`fixed bottom-20 lg:bottom-6 right-3.5 sm:right-6 z-[85] print:hidden transition-transform duration-300 ease-in-out ${scrollDirection === "down" ? "translate-y-[130px]" : "translate-y-0"
           } ${pathname === "/contact" ? "hidden" : ""}`}
       >
-        <Link
-          href="/contact"
-          className="group relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 bg-[#2B070B] hover:bg-[#3D0C12] text-[#FAF5EB] rounded-full border border-[#4A1017] shadow-[0_8px_24px_rgba(43,7,11,0.45)] hover:shadow-[0_12px_30px_rgba(43,7,11,0.6)] transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-          aria-label="Open Contact Page"
-          title="Contact Atelier"
-        >
-          {/* Soft inner glow ring */}
-          <span className="absolute inset-0 rounded-full border border-white/10 pointer-events-none" />
-
-          {/* Luxury Message Icon */}
-          <svg
-            className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-[#FAF5EB] transition-transform duration-200 group-hover:scale-110"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+        {isProductPage ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("trigger-product-buy-now"));
+              }
+            }}
+            className="group relative flex items-center justify-center gap-2 h-11 sm:h-12 px-4 sm:px-5 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-full border border-[#15803D]/60 shadow-[0_8px_24px_rgba(22,163,74,0.45)] hover:shadow-[0_12px_30px_rgba(21,128,61,0.55)] transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+            aria-label="Buy Now"
+            title="Buy Now"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.8}
-              d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-            />
-          </svg>
+            {/* Soft inner glow ring */}
+            <span className="absolute inset-0 rounded-full border border-white/20 pointer-events-none" />
 
-          {/* Hover Tooltip (Desktop) */}
-          <span className="absolute right-full mr-3 px-2.5 py-1 rounded-none bg-[#2B070B] text-[#FAF5EB] text-[11px] font-heading font-bold uppercase tracking-wider whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-200 shadow-md border border-[#4A1017] hidden sm:block">
-            Contact Atelier
-          </span>
-        </Link>
+            {/* Shopping Bag / Buy Icon */}
+            <svg
+              className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-white transition-transform duration-200 group-hover:scale-110 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+              />
+            </svg>
+            <span className="font-heading font-bold text-xs uppercase tracking-[0.14em] whitespace-nowrap">
+              Buy Now
+            </span>
+          </button>
+        ) : (
+          <Link
+            href="/contact"
+            className="group relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 bg-[#2B070B] hover:bg-[#3D0C12] text-[#FAF5EB] rounded-full border border-[#4A1017] shadow-[0_8px_24px_rgba(43,7,11,0.45)] hover:shadow-[0_12px_30px_rgba(43,7,11,0.6)] transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+            aria-label="Open Contact Page"
+            title="Contact Atelier"
+          >
+            {/* Soft inner glow ring */}
+            <span className="absolute inset-0 rounded-full border border-white/10 pointer-events-none" />
+
+            {/* Luxury Message Icon */}
+            <svg
+              className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-[#FAF5EB] transition-transform duration-200 group-hover:scale-110"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.8}
+                d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+              />
+            </svg>
+
+            {/* Hover Tooltip (Desktop) */}
+            <span className="absolute right-full mr-3 px-2.5 py-1 rounded-none bg-[#2B070B] text-[#FAF5EB] text-[11px] font-heading font-bold uppercase tracking-wider whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-200 shadow-md border border-[#4A1017] hidden sm:block">
+              Contact Atelier
+            </span>
+          </Link>
+        )}
       </aside>
 
       {/* Modal / Drawer Overlay */}

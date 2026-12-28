@@ -77,7 +77,7 @@ export default function DisclaimerPage() {
               4. External Links & Third-Party Gateways
             </h2>
             <p>
-              Our website may contain links to external third-party payment gateways (Razorpay, Payoneer) or courier tracking portals. NR Enterprises does not control or assume responsibility for the content, privacy policies, or practices of any third-party websites.
+              Our website may contain links to external third-party payment gateways (Payoneer, Payoneer) or courier tracking portals. NR Enterprises does not control or assume responsibility for the content, privacy policies, or practices of any third-party websites.
             </p>
           </section>
 

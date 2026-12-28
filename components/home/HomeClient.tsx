@@ -127,7 +127,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-1",
     name: "Prism Geometric 3D Relief Hand-Tufted Wool Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 5499,
     originalPrice: 10999,
@@ -139,7 +139,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-2",
     name: "Arco Minimalist Arch Hand-Tufted Wool Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 4999,
     originalPrice: 9999,
@@ -151,7 +151,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-3",
     name: "Contour Fluid Wave Hand-Tufted Wool Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 6299,
     originalPrice: 12599,
@@ -163,7 +163,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-4",
     name: "Retro 70s Wavy Sculpted Contour Tufted Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 5799,
     originalPrice: 11599,
@@ -175,7 +175,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-5",
     name: "Natura Nova Sculpted Scandinavian Hand-Tufted Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 4799,
     originalPrice: 9599,
@@ -187,7 +187,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-6",
     name: "Botanica Carved Leaf Hand-Tufted Luxury Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 5899,
     originalPrice: 11799,
@@ -199,7 +199,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-7",
     name: "Pebble Form Amoeba Sculpted Hand-Tufted Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 6499,
     originalPrice: 12999,
@@ -211,7 +211,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-8",
     name: "PixelFrame Checkered Geometric Tufted Wool Carpet",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 7199,
     originalPrice: 14399,
@@ -223,7 +223,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-9",
     name: "Cozy Cloud Plush Shaggy Hand-Tufted Wool Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 5199,
     originalPrice: 10399,
@@ -235,7 +235,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-10",
     name: "Japandi Zen Water Ripple Hand-Tufted Rug",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 6099,
     originalPrice: 12199,
@@ -247,7 +247,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-11",
     name: "Nordic Linear Carved Hand-Tufted Wool Carpet",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 4699,
     originalPrice: 9399,
@@ -259,7 +259,7 @@ const defaultTuftedRugs = [
   {
     id: "tufted-12",
     name: "Checkered Artisan Relief Flatlay Tufted Carpet",
-    badge: "-50% OFF",
+    badge: "56% OFF",
     rating: 5,
     price: 4899,
     originalPrice: 9799,
@@ -445,7 +445,7 @@ const defaultJuteCarpets = [
   {
     id: "jute-1",
     name: "Sundial Fade Braided Natural Jute Carpet",
-    badge: "-50%",
+    badge: "56% OFF",
     rating: 5,
     price: 4799,
     originalPrice: 9600,
@@ -455,7 +455,7 @@ const defaultJuteCarpets = [
   {
     id: "jute-2",
     name: "Terra Plain Natural Jute Braided Carpet",
-    badge: "-50%",
+    badge: "56% OFF",
     rating: 5,
     price: 4799,
     originalPrice: 9600,
@@ -465,7 +465,7 @@ const defaultJuteCarpets = [
   {
     id: "jute-3",
     name: "Ora Natural Round Braided Jute Rug",
-    badge: "-50%",
+    badge: "56% OFF",
     rating: 5,
     price: 3199,
     originalPrice: 6400,
@@ -475,7 +475,7 @@ const defaultJuteCarpets = [
   {
     id: "jute-4",
     name: "Kora Natural Braided Jute Flatlay Carpet",
-    badge: "-50%",
+    badge: "56% OFF",
     rating: 5,
     price: 3199,
     originalPrice: 6400,
@@ -485,7 +485,7 @@ const defaultJuteCarpets = [
   {
     id: "jute-5",
     name: "Tana Natural Braided Rug with White Base",
-    badge: "-50%",
+    badge: "56% OFF",
     rating: 5,
     price: 4799,
     originalPrice: 9600,
@@ -566,8 +566,8 @@ const defaultHeroSlides = [
     bgImage: DUMMY_RUG_IMAGES.heroLiving,
     ctaLink: "/collections",
     ctaText: "Shop the Collection",
-    secLink: "/customize",
-    secText: "Custom Sizing",
+    secLink: "",
+    secText: "",
     card1Img: DUMMY_RUG_IMAGES.shaggy,
     card2Img: DUMMY_RUG_IMAGES.jute,
     card1Desc: "Soft, plush texture for cozy comfort",
@@ -587,8 +587,8 @@ const defaultHeroSlides = [
     bgImage: DUMMY_RUG_IMAGES.heroLounge,
     ctaLink: "/collections",
     ctaText: "Shop the Collection",
-    secLink: "/customize",
-    secText: "Custom Sizing",
+    secLink: "",
+    secText: "",
     card1Img: DUMMY_RUG_IMAGES.shaggy,
     card2Img: DUMMY_RUG_IMAGES.jute,
     card1Desc: "Soft, plush texture for cozy comfort",
@@ -608,8 +608,8 @@ const defaultHeroSlides = [
     bgImage: DUMMY_RUG_IMAGES.heroRunner,
     ctaLink: "/collections",
     ctaText: "Shop the Collection",
-    secLink: "/customize",
-    secText: "Custom Sizing",
+    secLink: "",
+    secText: "",
     card1Img: DUMMY_RUG_IMAGES.shaggy,
     card2Img: DUMMY_RUG_IMAGES.jute,
     card1Desc: "Soft, plush texture for cozy comfort",
@@ -629,8 +629,8 @@ const defaultHeroSlides = [
     bgImage: DUMMY_RUG_IMAGES.heroMoroccan,
     ctaLink: "/collections",
     ctaText: "Shop the Collection",
-    secLink: "/customize",
-    secText: "Custom Sizing",
+    secLink: "",
+    secText: "",
     card1Img: DUMMY_RUG_IMAGES.shaggy,
     card2Img: DUMMY_RUG_IMAGES.jute,
     card1Desc: "Soft, plush texture for cozy comfort",
@@ -1611,19 +1611,6 @@ export default function HomeClient({ initialSiteData }: { initialSiteData?: any 
                             </span>
                           )}
                         </div>
-
-                        {/* Color Swatches */}
-                        <div className="h-5 flex items-center justify-center gap-1.5 pt-1">
-                          {product.colors && (Array.isArray(product.colors) ? product.colors.length > 0 : String(product.colors).trim().length > 0) && (
-                            (Array.isArray(product.colors) ? product.colors : String(product.colors).split(",").map((c: string) => c.trim()).filter(Boolean)).map((c: string, i: number) => (
-                              <span
-                                key={i}
-                                className="w-3.5 h-3.5 rounded-full border border-white/25 shadow-xs transition-transform hover:scale-115"
-                                style={{ backgroundColor: c }}
-                              />
-                            ))
-                          )}
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -1817,19 +1804,6 @@ export default function HomeClient({ initialSiteData }: { initialSiteData?: any 
                             <span className="text-[11px] sm:text-[12px] text-[#9E9488] line-through font-normal">
                               {formatPrice(product.originalPrice, 1)}
                             </span>
-                          )}
-                        </div>
-
-                        {/* Color Swatches - Constant height */}
-                        <div className="h-5 flex items-center justify-center gap-1.5 pt-1">
-                          {product.colors && (Array.isArray(product.colors) ? product.colors.length > 0 : String(product.colors).trim().length > 0) && (
-                            (Array.isArray(product.colors) ? product.colors : String(product.colors).split(",").map((c: string) => c.trim()).filter(Boolean)).map((c: string, i: number) => (
-                              <span
-                                key={i}
-                                className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs transition-transform hover:scale-115"
-                                style={{ backgroundColor: c }}
-                              />
-                            ))
                           )}
                         </div>
                       </div>
@@ -2146,18 +2120,6 @@ export default function HomeClient({ initialSiteData }: { initialSiteData?: any 
                     )}
                   </div>
 
-                  {/* Color Swatches */}
-                  {item.colors && (Array.isArray(item.colors) ? item.colors.length > 0 : String(item.colors).trim().length > 0) && (
-                    <div className="flex items-center justify-center gap-1.5 pt-2">
-                      {(Array.isArray(item.colors) ? item.colors : String(item.colors).split(",").map((c: string) => c.trim()).filter(Boolean)).map((c: string, i: number) => (
-                        <span
-                          key={i}
-                          className="w-3.5 h-3.5 rounded-full border border-white/25 shadow-2xs transition-transform hover:scale-120"
-                          style={{ backgroundColor: c }}
-                        />
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             ))}

@@ -51,7 +51,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://nrenterprises.com"),
+  metadataBase: new URL("https://nrenterprisesart.com"),
   title: {
     default: "NR Enterprises | Masterpiece Carpets & Handcrafted Rugs",
     template: "%s | NR Enterprises",
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://nrenterprises.com",
+    url: "https://nrenterprisesart.com",
     siteName: "NR Enterprises",
     title: "NR Enterprises | Masterpiece Carpets & Handcrafted Rugs",
     description: "Where Tradition Meets Tomorrow. Handcrafted area rugs, carpets, hallway runners, and bespoke silhouettes from Bhadohi.",
@@ -122,10 +122,10 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://nrenterprises.com/#organization",
+      "@id": "https://nrenterprisesart.com/#organization",
       name: "NR Enterprises",
-      url: "https://nrenterprises.com",
-      logo: "https://nrenterprises.com/logo.png",
+      url: "https://nrenterprisesart.com",
+      logo: "https://nrenterprisesart.com/logo.png",
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",
@@ -134,11 +134,11 @@ const jsonLd = {
     },
     {
       "@type": "WebSite",
-      "@id": "https://nrenterprises.com/#website",
-      url: "https://nrenterprises.com",
+      "@id": "https://nrenterprisesart.com/#website",
+      url: "https://nrenterprisesart.com",
       name: "NR Enterprises",
       publisher: {
-        "@id": "https://nrenterprises.com/#organization",
+        "@id": "https://nrenterprisesart.com/#organization",
       },
     },
   ],
@@ -218,10 +218,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {/* Google Analytics (GA4) - lazyOnload so main thread is 100% free for instant button clicks */}
+        {/* Google Tag / Analytics for NR Enterprises (GTM-KPWLHQDR) */}
         <Script
           strategy="lazyOnload"
-          src="https://www.googletagmanager.com/gtag/js?id=G-TMBV1DFTDK"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-KPWLHQDR"
         />
         <Script
           id="google-analytics"
@@ -231,9 +231,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', 'G-TMBV1DFTDK', {
-                page_path: window.location.pathname,
-              });
             `,
           }}
         />

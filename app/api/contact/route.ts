@@ -99,7 +99,7 @@ export async function POST(req: Request) {
           "Received At": createdAt,
         };
 
-        await fetch("https://formsubmit.co/ajax/nrenterprises@gmail.com", {
+        await fetch("https://formsubmit.co/ajax/nasimshah2441@gmail.com", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: "Your message has been delivered to nrenterprises@gmail.com successfully.",
+      message: "Your message has been delivered to nasimshah2441@gmail.com successfully.",
     });
   } catch (error: any) {
     console.error("Contact form error:", error);

@@ -4,7 +4,7 @@ import { getAllBlogs } from "@/lib/blogsData";
 import { getAllLandingPages } from "@/lib/landingPagesData";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://nrenterprises.com";
+  const baseUrl = "https://nrenterprisesart.com";
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -17,12 +17,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/collections`,
       lastModified: new Date(),
       changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/customize`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
       priority: 0.9,
     },
     {

@@ -81,7 +81,7 @@ export default function RefundPolicyPage() {
             </p>
             <ul className="list-disc pl-5 mt-3 space-y-2">
               <li>We will send an email confirmation regarding your return approval.</li>
-              <li>Approved refunds will be processed back to your original payment method (Credit/Debit Card, UPI, Net Banking, Razorpay, or Payoneer) within <strong className="text-[#2B2520]">5 to 7 business days</strong>.</li>
+              <li>Approved refunds will be processed back to your original payment method (Credit/Debit Card, UPI, Net Banking, Payoneer, or Payoneer) within <strong className="text-[#2B2520]">5 to 7 business days</strong>.</li>
             </ul>
           </section>
 
