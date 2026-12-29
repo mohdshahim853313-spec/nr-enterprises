@@ -43,7 +43,7 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>
               Welcome to <strong className="text-[#2B2520]">NR Enterprises</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;). We are committed to protecting your privacy and ensuring your personal information is handled with the highest standards of safety, discretion, and compliance. This Privacy Policy outlines our practices regarding data collection, usage, sharing, and protection when you visit or make a purchase from{" "}
-              <Link href="/" className="text-[#C19A6B] hover:underline font-semibold">nrenterprises.com</Link>.
+              <Link href="/" className="text-[#C19A6B] hover:underline font-semibold">nrenterprisesart.com</Link>.
             </p>
           </section>
 

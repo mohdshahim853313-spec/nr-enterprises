@@ -70,13 +70,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : (product.image ? [product.image] : ["/logo.png"]);
 
   const ogImages = images.slice(0, 4).map((imgUrl: string) => ({
-    url: imgUrl.startsWith("http") ? imgUrl : `https://nrenterprises.com${imgUrl.startsWith("/") ? "" : "/"}${imgUrl}`,
+    url: imgUrl.startsWith("http") ? imgUrl : `https://nrenterprisesart.com${imgUrl.startsWith("/") ? "" : "/"}${imgUrl}`,
     width: 1200,
     height: 800,
     alt: `${productName} - Handcrafted NR Enterprises Carpet`,
   }));
 
-  const canonicalUrl = `https://nrenterprises.com/product/${id}`;
+  const canonicalUrl = `https://nrenterprisesart.com/product/${id}`;
 
   return {
     title: `${productName} — Handcrafted ${category}`,
@@ -97,7 +97,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: "summary_large_image",
       title: `${productName} | NR Enterprises`,
       description,
-      images: [ogImages[0]?.url || "https://nrenterprises.com/logo.png"],
+      images: [ogImages[0]?.url || "https://nrenterprisesart.com/logo.png"],
     },
     keywords: [
       productName,
@@ -136,7 +136,7 @@ export default async function Page({ params }: PageProps) {
     : (product.image ? [product.image] : []);
   
   const absoluteImages = images.map((img: string) => 
-    img.startsWith("http") ? img : `https://nrenterprises.com${img.startsWith("/") ? "" : "/"}${img}`
+    img.startsWith("http") ? img : `https://nrenterprisesart.com${img.startsWith("/") ? "" : "/"}${img}`
   );
 
   const rawDesc = (product.description || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
@@ -147,7 +147,7 @@ export default async function Page({ params }: PageProps) {
     "@context": "https://schema.org/",
     "@type": "Product",
     name: product.name,
-    image: absoluteImages.length > 0 ? absoluteImages : ["https://nrenterprises.com/logo.png"],
+    image: absoluteImages.length > 0 ? absoluteImages : ["https://nrenterprisesart.com/logo.png"],
     description: description,
     sku: product.sku || product.id,
     mpn: product.id,
@@ -165,7 +165,7 @@ export default async function Page({ params }: PageProps) {
     },
     offers: {
       "@type": "Offer",
-      url: `https://nrenterprises.com/product/${id}`,
+      url: `https://nrenterprisesart.com/product/${id}`,
       priceCurrency: "INR",
       price: priceNumber,
       priceValidUntil: "2027-12-31",
@@ -208,19 +208,19 @@ export default async function Page({ params }: PageProps) {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://nrenterprises.com",
+        item: "https://nrenterprisesart.com",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Collections",
-        item: "https://nrenterprises.com/collections",
+        item: "https://nrenterprisesart.com/collections",
       },
       {
         "@type": "ListItem",
         position: 3,
         name: product.name,
-        item: `https://nrenterprises.com/product/${id}`,
+        item: `https://nrenterprisesart.com/product/${id}`,
       },
     ],
   };

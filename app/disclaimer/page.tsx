@@ -42,7 +42,7 @@ export default function DisclaimerPage() {
               1. General Information
             </h2>
             <p>
-              The information provided by <strong className="text-[#2B2520]">NR Enterprises</strong> on <Link href="/" className="text-[#C19A6B] font-semibold hover:underline">nrenterprises.com</Link> is for general informational and purchasing purposes only. All content on the site is provided in good faith, however we make no representation or warranty of any kind, express or implied, regarding accuracy, adequacy, validity, reliability, or completeness of any information on the site.
+              The information provided by <strong className="text-[#2B2520]">NR Enterprises</strong> on <Link href="/" className="text-[#C19A6B] font-semibold hover:underline">nrenterprisesart.com</Link> is for general informational and purchasing purposes only. All content on the site is provided in good faith, however we make no representation or warranty of any kind, express or implied, regarding accuracy, adequacy, validity, reliability, or completeness of any information on the site.
             </p>
           </section>
 

@@ -42,7 +42,7 @@ export default function TermsPage() {
               1. Agreement to Terms
             </h2>
             <p>
-              By accessing our website <Link href="/" className="text-[#C19A6B] font-semibold hover:underline">nrenterprises.com</Link>, creating an account, or placing an order with <strong className="text-[#2B2520]">NR Enterprises</strong>, you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use our services.
+              By accessing our website <Link href="/" className="text-[#C19A6B] font-semibold hover:underline">nrenterprisesart.com</Link>, creating an account, or placing an order with <strong className="text-[#2B2520]">NR Enterprises</strong>, you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use our services.
             </p>
           </section>
 
