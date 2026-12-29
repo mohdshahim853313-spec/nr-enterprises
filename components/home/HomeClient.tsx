@@ -1868,15 +1868,13 @@ export default function HomeClient({ initialSiteData }: { initialSiteData?: any 
                 href={`/collections?color=${swatch.code}`}
                 className="group relative flex flex-col items-center cursor-pointer shrink-0 snap-center w-[96px] sm:w-auto hover:z-10"
               >
-                {/* 🌟 Luxury 3D Carpet Shader Sphere */}
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-26 md:h-26 rounded-full p-[3px] sm:p-1 bg-gradient-to-b from-[#C19A6B]/70 via-[#3D0C12] to-[#180305] shadow-[0_8px_24px_rgba(0,0,0,0.6),0_0_0_1px_rgba(212,175,55,0.35)] group-hover:shadow-[0_12px_32px_rgba(232,200,106,0.45),0_0_0_2px_rgba(232,200,106,0.85)] group-hover:scale-108 transition-all duration-300 flex items-center justify-center mb-2.5">
-                  <div className="w-full h-full rounded-full overflow-hidden relative shadow-[inset_0_2px_6px_rgba(0,0,0,0.5)]">
-                    <CarpetSphere
-                      hex={swatch.hex}
-                      code={swatch.code}
-                      name={swatch.name}
-                    />
-                  </div>
+                {/* 🌟 Luxury Plush Wool Pom-Pom Swatch on Clear Stand */}
+                <div className="relative w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 group-hover:-translate-y-1.5 group-hover:scale-105 transition-all duration-300 flex items-center justify-center mb-2 drop-shadow-[0_10px_22px_rgba(0,0,0,0.45)]">
+                  <CarpetSphere
+                    hex={swatch.hex}
+                    code={swatch.code}
+                    name={swatch.name}
+                  />
                 </div>
                 <div className="w-full h-8 sm:h-9 flex items-start justify-center">
                   <span className="text-[11px] sm:text-xs font-heading font-bold uppercase tracking-wider text-[#FAF5EB] group-hover:text-[#E8C86A] transition-colors text-center leading-tight">

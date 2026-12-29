@@ -2454,40 +2454,68 @@ export default function SiteContentAdmin() {
 
                 {/* 8 Color Swatches Grid */}
                 <div className="pt-4 border-t border-rose-100 space-y-4">
-                  <h3 className="text-xs uppercase tracking-[0.2em] font-bold text-rose-950 flex items-center gap-2">
-                    <span>🎨</span>
-                    <span>8 Color Swatch Disks</span>
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs uppercase tracking-[0.2em] font-bold text-rose-950 flex items-center gap-2">
+                      <span>🎨</span>
+                      <span>Wool Pom-Pom Color Swatches ({(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches).length})</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const existing = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
+                        existing.push({ name: "NEW SHADE", code: "custom", hex: "#C19A6B" });
+                        setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: existing } } }));
+                      }}
+                      className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 bg-rose-900 text-white rounded-md hover:bg-rose-800 transition-colors cursor-pointer"
+                    >
+                      + Add Color
+                    </button>
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches).map((swatch: any, idx: number) => (
-                      <div key={idx} className="p-3.5 border-2 border-rose-200/90 bg-gradient-to-b from-rose-50/40 via-white to-white rounded-md space-y-2.5 shadow-2xs">
-                        <div className="flex items-center gap-2.5">
-                          {/* Live 3D Texture Sphere Preview */}
-                          <div className="w-10 h-10 rounded-full shrink-0 shadow-sm border border-black/10 overflow-hidden relative">
+                      <div key={idx} className="relative p-3.5 border-2 border-rose-200/90 bg-gradient-to-b from-rose-50/40 via-white to-white rounded-md space-y-2.5 shadow-2xs">
+                        {(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches).length > 1 && (
+                          <button
+                            type="button"
+                            title="Remove color"
+                            onClick={() => {
+                              const updated = (currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches).filter((_: any, i: number) => i !== idx);
+                              setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: updated } } }));
+                            }}
+                            className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-100 text-rose-700 hover:bg-red-600 hover:text-white text-[11px] font-bold flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        )}
+                        <div className="flex flex-col items-center gap-2 pt-1">
+                          {/* Live Wool Pom-Pom Preview */}
+                          <div className="w-16 h-16 shrink-0 relative">
                             <CarpetSphere hex={swatch.hex || "#C19A6B"} code={swatch.code} name={swatch.name} />
                           </div>
-                          <input
-                            type="color"
-                            value={swatch.hex || "#C19A6B"}
-                            onChange={(e) => {
-                              const updated = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
-                              updated[idx] = { ...updated[idx], hex: e.target.value };
-                              setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: updated } } }));
-                            }}
-                            className="w-8 h-8 rounded-full border border-black/20 cursor-pointer shrink-0 shadow-xs"
-                            title="Pick Color"
-                          />
-                          <input
-                            type="text"
-                            value={swatch.name ?? ""}
-                            onChange={(e) => {
-                              const updated = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
-                              updated[idx] = { ...updated[idx], name: e.target.value };
-                              setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: updated } } }));
-                            }}
-                            placeholder="Color Name"
-                            className="w-full border border-rose-200 p-1 text-xs bg-white outline-none focus:border-rose-600 font-semibold rounded-xs"
-                          />
+                          <div className="flex items-center gap-2 w-full">
+                            <input
+                              type="color"
+                              value={/^#[0-9a-fA-F]{6}$/.test(swatch.hex || "") ? swatch.hex : "#C19A6B"}
+                              onChange={(e) => {
+                                const updated = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
+                                updated[idx] = { ...updated[idx], hex: e.target.value };
+                                setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: updated } } }));
+                              }}
+                              className="w-8 h-8 rounded-full border border-black/20 cursor-pointer shrink-0 shadow-xs"
+                              title="Pick Color"
+                            />
+                            <input
+                              type="text"
+                              value={swatch.name ?? ""}
+                              onChange={(e) => {
+                                const updated = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
+                                updated[idx] = { ...updated[idx], name: e.target.value };
+                                setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: updated } } }));
+                              }}
+                              placeholder="Color Name"
+                              className="w-full border border-rose-200 p-1 text-xs bg-white outline-none focus:border-rose-600 font-semibold rounded-xs"
+                            />
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
                           <input
