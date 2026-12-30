@@ -39,13 +39,64 @@ const SkeletonProductGrid = () => (
   </div>
 );
 
+const COLOR_ALIASES: Record<string, string[]> = {
+  green: ["green", "emerald", "sage", "moss", "olive", "forest", "mint", "jade"],
+  purple: ["purple", "plum", "violet", "lavender", "mauve", "lilac"],
+  beige: ["beige", "cream", "oatmeal", "ivory", "sand", "taupe", "neutral", "off-white", "off white", "natural"],
+  orange: ["orange", "terracotta", "rust", "amber", "copper", "burnt", "ochre"],
+  pink: ["pink", "blush", "rose", "coral", "peach", "salmon"],
+  red: ["red", "burgundy", "maroon", "wine", "crimson", "scarlet", "ruby"],
+  grey: ["grey", "gray", "slate", "charcoal", "silver", "mineral", "ash"],
+  blue: ["blue", "navy", "indigo", "cobalt", "teal", "sky", "ocean", "azure"],
+  yellow: ["yellow", "gold", "mustard", "honey"],
+  brown: ["brown", "espresso", "walnut", "chocolate", "chestnut", "tan", "camel", "earthy"],
+  black: ["black", "obsidian", "onyx", "jet"],
+  white: ["white", "ivory", "pearl", "alabaster", "snow"],
+};
+
+interface ColorVariantEntry {
+  color?: string;
+  hex?: string;
+  image?: string;
+}
+
+function getColorSearchTerms(colorCode: string): string[] {
+  const searchCol = colorCode.toLowerCase().trim();
+  return COLOR_ALIASES[searchCol] || [searchCol];
+}
+
+function findMatchingColorVariant(
+  variants: ColorVariantEntry[] | undefined,
+  selectedColors: string[]
+): ColorVariantEntry | null {
+  if (!Array.isArray(variants) || variants.length === 0 || selectedColors.length === 0) {
+    return null;
+  }
+  const allTerms = selectedColors.flatMap(getColorSearchTerms);
+  const matched = variants.find((v) => {
+    const label = String(v?.color || "").toLowerCase();
+    return Boolean(v?.image) && allTerms.some((term) => label.includes(term));
+  });
+  return matched || null;
+}
+
 interface CollectionsClientProps {
   initialPageContent?: any;
   initialFilterConfig?: FilterSettings;
   initialProducts?: any[];
+  initialColor?: string;
+  initialColorVariants?: Record<string, ColorVariantEntry[]>;
+  initialColorThumbnails?: Record<string, Record<string, string>>;
 }
 
-export default function Shop({ initialPageContent, initialFilterConfig, initialProducts }: CollectionsClientProps) {
+export default function Shop({
+  initialPageContent,
+  initialFilterConfig,
+  initialProducts,
+  initialColor = "",
+  initialColorVariants = {},
+  initialColorThumbnails = {},
+}: CollectionsClientProps) {
   // 🌟 Global Currency Context Integration
   const { formatPrice } = useCurrency();
 
@@ -180,17 +231,26 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
   // Filter Selection States (Multi-select)
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [selectedColors, setSelectedColors] = useState<string[]>(() =>
+    initialColor ? [initialColor.trim()] : []
+  );
   const [selectedPatterns, setSelectedPatterns] = useState<string[]>([]);
   const [selectedShapes, setSelectedShapes] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<"default" | "price_asc" | "price_desc">("default");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // Collapsible Accordion Section States - Only TYPE is open by default
+  useEffect(() => {
+    if (initialColor) {
+      setSelectedColors([initialColor.trim()]);
+      setOpenSections((prev) => ({ ...prev, color: true }));
+    }
+  }, [initialColor]);
+
+  // Collapsible Accordion Section States - Only TYPE is open by default (or COLOR if linked from pom-pom)
   const [openSections, setOpenSections] = useState({
-    type: true,
+    type: !initialColor,
     material: false,
-    color: false,
+    color: Boolean(initialColor),
     pattern: false,
     shape: false,
     sort: false,
@@ -359,19 +419,34 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
           if (!matchesMat) return false;
         }
 
-        // 4. Color Filter (Multi-select)
+        // 4. Color Filter (Pixel-verified thumbnails FIRST, then variants/color/tags/name)
         if (selectedColors.length > 0) {
-          const colVal = (item.color || "").toLowerCase();
-          const tagsVal = Array.isArray(item.tags)
-            ? item.tags.join(" ").toLowerCase()
-            : (item.tags || "").toLowerCase();
-          const nameVal = (item.name || "").toLowerCase();
+          const pixelMap = initialColorThumbnails?.[item.id] || {};
+          const hasPixelMatch = selectedColors.some((col) =>
+            Boolean(pixelMap[col.toLowerCase().trim()])
+          );
+          if (!hasPixelMatch) {
+            const colVal = (item.color || "").toLowerCase();
+            const mapVariants = initialColorVariants?.[item.id] || [];
+            const variantCols = [
+              ...(Array.isArray(item.color_variants) ? item.color_variants : []),
+              ...(Array.isArray(mapVariants) ? mapVariants : []),
+            ]
+              .map((cv: any) => String(cv?.color || ""))
+              .join(" ")
+              .toLowerCase();
+            const tagsVal = Array.isArray(item.tags)
+              ? item.tags.join(" ").toLowerCase()
+              : (item.tags || "").toLowerCase();
+            const nameVal = (item.name || "").toLowerCase();
+            const combined = `${colVal} ${variantCols} ${tagsVal} ${nameVal}`;
 
-          const matchesCol = selectedColors.some((col) => {
-            const searchCol = col.toLowerCase();
-            return colVal.includes(searchCol) || tagsVal.includes(searchCol) || nameVal.includes(searchCol);
-          });
-          if (!matchesCol) return false;
+            const matchesCol = selectedColors.some((col) => {
+              const terms = getColorSearchTerms(col);
+              return terms.some((term) => combined.includes(term));
+            });
+            if (!matchesCol) return false;
+          }
         }
 
         // 5. Pattern Filter (Multi-select)
@@ -973,10 +1048,40 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-6 md:gap-8 gap-y-6 sm:gap-y-12">
             <AnimatePresence>
               {filteredProducts.map((item: any, index: number) => {
-                const rawImg = Array.isArray(item.images) && item.images.length > 0 ? item.images[0] : item.image;
+                const pixelMap = initialColorThumbnails?.[item.id] || {};
+                const pixelImg =
+                  selectedColors.length > 0
+                    ? selectedColors
+                        .map((c) => pixelMap[c.toLowerCase().trim()])
+                        .find(Boolean)
+                    : undefined;
+                const variantPool: ColorVariantEntry[] = [
+                  ...(Array.isArray(initialColorVariants?.[item.id]) ? initialColorVariants[item.id] : []),
+                  ...(Array.isArray(item.color_variants) ? item.color_variants : []),
+                ];
+                const matchedVariant =
+                  !pixelImg && selectedColors.length > 0
+                    ? findMatchingColorVariant(variantPool, selectedColors)
+                    : null;
+                const chosenColorImg = pixelImg || matchedVariant?.image || "";
+                const rawImg = chosenColorImg || (Array.isArray(item.images) && item.images.length > 0 ? item.images[0] : item.image);
                 const displayImg = rawImg && !rawImg.startsWith("/uploads/") && !rawImg.includes("undefined")
                   ? rawImg
                   : null;
+                let productHref = `/product/${item.id}`;
+                if (selectedColors.length > 0 && chosenColorImg) {
+                  const imgIdx = Array.isArray(item.images)
+                    ? item.images.findIndex((u: string) => u === chosenColorImg)
+                    : -1;
+                  const params = new URLSearchParams();
+                  params.set("color", selectedColors[0]);
+                  if (imgIdx >= 0) {
+                    params.set("img", String(imgIdx));
+                  } else {
+                    params.set("imgUrl", chosenColorImg);
+                  }
+                  productHref = `/product/${item.id}?${params.toString()}`;
+                }
                 const itemDiscount = item.discount_percent || item.variants?.[0]?.discount_percent || 0;
                 const itemOriginalPrice = item.original_price || (item.variants?.[0]?.original_price ? (item.variants[0].original_price.toString().startsWith('₹') ? item.variants[0].original_price : `₹${item.variants[0].original_price}`) : null);
                 const isItemWishlisted = wishlist.includes(item.id);
@@ -998,7 +1103,7 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
                     <div className="w-full flex flex-col h-full">
                       {/* Seamless Image Container - Normal Square Corner, pure photo, gentle lift + maroon shadow */}
                       <div className="relative aspect-[3/4] sm:aspect-4/5 w-full rounded-none overflow-hidden bg-[#240609] shadow-xs group-hover:-translate-y-1 group-hover:shadow-[0_16px_32px_-4px_rgba(74,16,23,0.4)] active:scale-[0.98] transition-all duration-300 mb-3 cursor-pointer">
-                        <Link href={`/product/${item.id}`} prefetch={true} className="block w-full h-full">
+                        <Link href={productHref} prefetch={true} className="block w-full h-full">
                           {displayImg ? (
                             <SafeImage
                               src={displayImg}
@@ -1035,7 +1140,7 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
 
                         {/* Desktop View Details Button on Hover */}
                         <Link
-                          href={`/product/${item.id}`}
+                          href={productHref}
                           prefetch={true}
                           className="absolute inset-x-3 bottom-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 hidden sm:block"
                         >
@@ -1053,7 +1158,7 @@ export default function Shop({ initialPageContent, initialFilterConfig, initialP
                               {item.category}
                             </span>
                           )}
-                          <Link href={`/product/${item.id}`} prefetch={true}>
+                          <Link href={productHref} prefetch={true}>
                             <h3 className="text-[13px] sm:text-[14.5px] text-[#2B070B] font-heading font-semibold leading-snug line-clamp-2 hover:text-[#4A1017] transition-colors mb-1.5">
                               {item.name}
                             </h3>

@@ -9,6 +9,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { compressAndConvertToWebP } from "@/lib/compressImage";
 import { deleteStorageImage } from "@/lib/deleteStorageImage";
 import HeroSlidesManager from "@/components/admin/HeroSlidesManager";
+import ColorImageAssignModal from "@/components/admin/ColorImageAssignModal";
+import ProductColorLinkerModal from "@/components/admin/ProductColorLinkerModal";
 
 function ImageUploader({
   label,
@@ -721,6 +723,28 @@ export default function SiteContentAdmin() {
   const [isUploading, setIsUploading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [showCelebration, setShowCelebration] = useState(false);
+
+  // 🎨 Color-to-Product Image Assignments (site_content.product_color_thumbnails)
+  const [colorThumbnails, setColorThumbnails] = useState<Record<string, Record<string, string>>>({});
+  const [assignColorModal, setAssignColorModal] = useState<{
+    code: string;
+    name: string;
+    hex: string;
+  } | null>(null);
+  const [showProductColorLinker, setShowProductColorLinker] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from("site_content")
+      .select("data")
+      .eq("id", "product_color_thumbnails")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.data && typeof data.data === "object") {
+          setColorThumbnails(data.data as Record<string, Record<string, string>>);
+        }
+      });
+  }, []);
 
   // 🌟 Confirmation Modal for Save & Publish (Images to Cloudflare R2 & Text to Supabase)
   const [confirmPublishModal, setConfirmPublishModal] = useState<{
@@ -2454,22 +2478,31 @@ export default function SiteContentAdmin() {
 
                 {/* 8 Color Swatches Grid */}
                 <div className="pt-4 border-t border-rose-100 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs uppercase tracking-[0.2em] font-bold text-rose-950 flex items-center gap-2">
                       <span>🎨</span>
                       <span>Wool Pom-Pom Color Swatches ({(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches).length})</span>
                     </h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const existing = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
-                        existing.push({ name: "NEW SHADE", code: "custom", hex: "#C19A6B" });
-                        setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: existing } } }));
-                      }}
-                      className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 bg-rose-900 text-white rounded-md hover:bg-rose-800 transition-colors cursor-pointer"
-                    >
-                      + Add Color
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowProductColorLinker(true)}
+                        className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 bg-[#2B2520] text-[#E5C158] rounded-md hover:bg-[#3A332C] transition-colors cursor-pointer"
+                      >
+                        Link 10 Colors to Photos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const existing = [...(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches)];
+                          existing.push({ name: "NEW SHADE", code: "custom", hex: "#C19A6B" });
+                          setSiteContent((prev) => ({ ...prev, home: { ...prev.home, colorSection: { ...prev.home?.colorSection, swatches: existing } } }));
+                        }}
+                        className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 bg-rose-900 text-white rounded-md hover:bg-rose-800 transition-colors cursor-pointer"
+                      >
+                        + Add Color
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {(currentContent.colorSection?.swatches || defaultData.home.colorSection.swatches).map((swatch: any, idx: number) => (
@@ -2541,6 +2574,31 @@ export default function SiteContentAdmin() {
                             className="w-full border border-rose-200 p-1 text-[11px] bg-white outline-none focus:border-rose-600 font-mono rounded-xs"
                           />
                         </div>
+                        {(() => {
+                          const codeKey = String(swatch.code || "").toLowerCase().trim();
+                          const assignedCount = codeKey
+                            ? Object.values(colorThumbnails).filter((m) => m && m[codeKey]).length
+                            : 0;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!codeKey) return;
+                                setAssignColorModal({
+                                  code: codeKey,
+                                  name: swatch.name || codeKey,
+                                  hex: swatch.hex || "#C19A6B",
+                                });
+                              }}
+                              className="w-full mt-1 py-1.5 px-2 rounded-md bg-rose-900/5 hover:bg-rose-900 text-rose-900 hover:text-white border border-rose-200 text-[10.5px] font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-between"
+                            >
+                              <span>Manage Rugs</span>
+                              <span className="bg-white/90 text-rose-900 px-1.5 py-0.5 rounded-full text-[9.5px] font-mono">
+                                {assignedCount}
+                              </span>
+                            </button>
+                          );
+                        })()}
                       </div>
                     ))}
                   </div>
@@ -4178,6 +4236,27 @@ export default function SiteContentAdmin() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* 🎨 Color-to-Product Image Assignment Modal */}
+      {assignColorModal && (
+        <ColorImageAssignModal
+          isOpen={Boolean(assignColorModal)}
+          onClose={() => setAssignColorModal(null)}
+          colorCode={assignColorModal.code}
+          colorName={assignColorModal.name}
+          colorHex={assignColorModal.hex}
+          colorThumbnails={colorThumbnails}
+          onSaved={(nextMap) => setColorThumbnails(nextMap)}
+        />
+      )}
+
+      {/* 🔗 Exact 10-Color Name to Photo Linker Modal */}
+      {showProductColorLinker && (
+        <ProductColorLinkerModal
+          isOpen={showProductColorLinker}
+          onClose={() => setShowProductColorLinker(false)}
+        />
+      )}
     </div>
   );
 }

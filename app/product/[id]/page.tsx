@@ -5,6 +5,7 @@ import ProductDetailClient from "./ProductDetailClient";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ color?: string; img?: string; imgUrl?: string }>;
 }
 
 async function getProduct(id: string) {
@@ -19,28 +20,31 @@ async function getProduct(id: string) {
 
     let studioImg = data.studio_image || data.variants?.[0]?.studio_image || null;
     let colorVariants = data.color_variants || data.variants?.[0]?.color_variants || null;
+    let colorThumbnails: Record<string, string> = {};
 
-    if (!studioImg || !colorVariants) {
-      try {
-        const { data: contentRegs } = await supabase
-          .from("site_content")
-          .select("id, data")
-          .in("id", ["studio_rug_images", "product_color_variants"]);
+    try {
+      const { data: contentRegs } = await supabase
+        .from("site_content")
+        .select("id, data")
+        .in("id", ["studio_rug_images", "product_color_variants", "product_color_thumbnails"]);
 
-        if (contentRegs && contentRegs.length > 0) {
-          const sReg = contentRegs.find((r: any) => r.id === "studio_rug_images");
-          const cReg = contentRegs.find((r: any) => r.id === "product_color_variants");
-          if (!studioImg && sReg?.data?.[id]) {
-            studioImg = sReg.data[id];
-          }
-          if (!colorVariants && cReg?.data?.[id]) {
-            colorVariants = cReg.data[id];
-          }
+      if (contentRegs && contentRegs.length > 0) {
+        const sReg = contentRegs.find((r: any) => r.id === "studio_rug_images");
+        const cReg = contentRegs.find((r: any) => r.id === "product_color_variants");
+        const tReg = contentRegs.find((r: any) => r.id === "product_color_thumbnails");
+        if (!studioImg && sReg?.data?.[id]) {
+          studioImg = sReg.data[id];
         }
-      } catch {}
-    }
+        if (!colorVariants && cReg?.data?.[id]) {
+          colorVariants = cReg.data[id];
+        }
+        if (tReg?.data?.[id] && typeof tReg.data[id] === "object") {
+          colorThumbnails = tReg.data[id];
+        }
+      }
+    } catch {}
 
-    return { ...data, studio_image: studioImg, color_variants: colorVariants || [] };
+    return { ...data, studio_image: studioImg, color_variants: colorVariants || [], color_thumbnails: colorThumbnails };
   } catch {
     return null;
   }
@@ -122,8 +126,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function Page({ params }: PageProps) {
+export default async function Page({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const sp = await searchParams;
+  const initialColorParam = typeof sp?.color === "string" ? sp.color.trim() : "";
+  const rawImgIdx = typeof sp?.img === "string" ? parseInt(sp.img, 10) : NaN;
+  const initialImageIndex = Number.isFinite(rawImgIdx) && rawImgIdx >= 0 ? rawImgIdx : undefined;
+  const initialImageUrl = typeof sp?.imgUrl === "string" ? sp.imgUrl.trim() : undefined;
   const product = await getProduct(id);
 
   if (!product) {
@@ -235,7 +244,13 @@ export default async function Page({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <ProductDetailClient initialProduct={product} id={id} />
+      <ProductDetailClient
+        initialProduct={product}
+        id={id}
+        initialImageIndex={initialImageIndex}
+        initialImageUrl={initialImageUrl}
+        initialColorParam={initialColorParam}
+      />
     </>
   );
 }

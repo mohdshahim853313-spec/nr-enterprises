@@ -391,9 +391,15 @@ export default function Navbar() {
         <div className="w-full bg-[#4A1017] text-[#FAF5EB] text-[11px] sm:text-xs py-1.5 px-4 tracking-wider uppercase flex items-center justify-center text-center relative border-b border-[#380C11] font-medium shadow-xs">
           <div className="w-full md:w-auto font-heading tracking-widest flex items-center justify-center gap-2">
             <span>FREE INSURED GLOBAL DELIVERY.</span>
-            <Link href="/signup" className="underline font-bold text-white hover:text-[#FAF5EB] transition-colors">
-              SIGN UP NOW
-            </Link>
+            {user ? (
+              <Link href="/collections" className="underline font-bold text-white hover:text-[#FAF5EB] transition-colors">
+                ORDER NOW
+              </Link>
+            ) : (
+              <Link href="/signup" className="underline font-bold text-white hover:text-[#FAF5EB] transition-colors">
+                SIGN UP NOW
+              </Link>
+            )}
           </div>
         </div>
 

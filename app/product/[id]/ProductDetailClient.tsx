@@ -24,9 +24,15 @@ const SpecItem = ({ label, value }: { label: string; value?: string | null }) =>
 export default function ProductDetailClient({
   initialProduct,
   id: propId,
+  initialImageIndex,
+  initialImageUrl,
+  initialColorParam,
 }: {
   initialProduct?: any;
   id?: string;
+  initialImageIndex?: number;
+  initialImageUrl?: string;
+  initialColorParam?: string;
 }) {
   const router = useRouter();
   const params = useParams();
@@ -106,14 +112,78 @@ export default function ProductDetailClient({
 
   const getInitialActiveImg = (prod: any) => {
     if (!prod) return "";
+    const imgs = Array.isArray(prod.images) && prod.images.length > 0 ? prod.images : [prod.image || ""];
+    if (initialImageUrl && typeof initialImageUrl === "string") {
+      return initialImageUrl;
+    }
+    if (
+      typeof initialImageIndex === "number" &&
+      initialImageIndex >= 0 &&
+      initialImageIndex < imgs.length &&
+      imgs[initialImageIndex]
+    ) {
+      return imgs[initialImageIndex];
+    }
     const cvs = getColorVariants(prod);
     if (cvs && cvs.length > 0 && cvs[0].image) {
       return cvs[0].image;
     }
-    const imgs = Array.isArray(prod.images) && prod.images.length > 0 ? prod.images : [prod.image || ""];
     return imgs[0] || "";
   };
   const [activeImage, setActiveImage] = useState<string>(getInitialActiveImg(initialMapped));
+
+  // If user came from a color filter link (?color=orange&img=17), pre-select the matching color dropdown option ONCE on mount
+  const hasAppliedInitialColorRef = useRef(false);
+  useEffect(() => {
+    if (hasAppliedInitialColorRef.current || !initialColorParam) return;
+    hasAppliedInitialColorRef.current = true;
+    const target = initialColorParam.toLowerCase().trim();
+    const COLOR_ALIASES: Record<string, string[]> = {
+      green: ["green", "emerald", "sage", "moss", "olive", "forest", "mint", "jade"],
+      purple: ["purple", "plum", "violet", "lavender", "mauve", "lilac"],
+      beige: ["beige", "cream", "oatmeal", "ivory", "sand", "taupe", "neutral", "off-white", "natural"],
+      orange: ["orange", "terracotta", "rust", "amber", "copper", "burnt", "ochre"],
+      pink: ["pink", "blush", "rose", "coral", "peach", "salmon"],
+      red: ["red", "burgundy", "maroon", "wine", "crimson", "scarlet", "ruby"],
+      grey: ["grey", "gray", "slate", "charcoal", "silver", "mineral", "ash"],
+      blue: ["blue", "navy", "indigo", "cobalt", "teal", "sky", "ocean", "azure"],
+      yellow: ["yellow", "gold", "mustard", "honey"],
+      brown: ["brown", "espresso", "walnut", "chocolate", "chestnut", "tan", "camel"],
+    };
+    const DISPLAY_NAMES: Record<string, string> = {
+      green: "Forest Green",
+      purple: "Royal Plum",
+      beige: "Oatmeal Cream",
+      orange: "Warm Terracotta",
+      pink: "Blush Rose",
+      red: "Deep Burgundy",
+      grey: "Mineral Slate",
+      blue: "Ocean Navy",
+      yellow: "Golden Yellow",
+      brown: "Rich Brown",
+    };
+
+    if (activeColorVariants && activeColorVariants.length > 0) {
+      const byImage = activeColorVariants.find(
+        (cv) => cv?.image && (cv.image === activeImage || cv.image === initialImageUrl)
+      );
+      if (byImage?.color) {
+        setSelectedColor(byImage.color);
+        return;
+      }
+      const terms = COLOR_ALIASES[target] || [target];
+      const byAlias = activeColorVariants.find((cv) => {
+        const label = String(cv.color || "").toLowerCase();
+        return terms.some((t) => label.includes(t));
+      });
+      if (byAlias?.color) {
+        setSelectedColor(byAlias.color);
+        return;
+      }
+    }
+
+    setSelectedColor(DISPLAY_NAMES[target] || target.charAt(0).toUpperCase() + target.slice(1));
+  }, [initialColorParam, initialImageUrl, activeColorVariants, activeImage]);
 
   // 🎨 Switch Image on Color Selection
   const handleColorSelect = (chosenColor: string) => {
@@ -399,6 +469,54 @@ export default function ProductDetailClient({
 
   useEffect(() => { fetchProduct(); }, [id]);
 
+  // Helper: auto-sync Color Dropdown whenever the active gallery image changes
+  const syncColorFromImage = (imgUrl: string) => {
+    if (!imgUrl) return;
+    if (activeColorVariants && activeColorVariants.length > 0) {
+      const exactMatch = activeColorVariants.find((cv) => cv?.image && cv.image === imgUrl);
+      if (exactMatch?.color) {
+        setSelectedColor(exactMatch.color);
+        return;
+      }
+    }
+    const cThumbs: Record<string, string> = product?.color_thumbnails || {};
+    const matchedCode = Object.entries(cThumbs).find(([, url]) => url === imgUrl)?.[0];
+    if (matchedCode) {
+      const codeLower = matchedCode.toLowerCase().trim();
+      const aliases: Record<string, string[]> = {
+        green: ["green", "emerald", "sage", "moss", "olive", "forest", "mint", "jade"],
+        purple: ["purple", "plum", "violet", "lavender", "mauve", "lilac"],
+        beige: ["beige", "cream", "oatmeal", "ivory", "sand", "taupe", "neutral", "natural"],
+        orange: ["orange", "terracotta", "rust", "amber", "copper", "burnt", "ochre"],
+        pink: ["pink", "blush", "rose", "coral", "peach", "salmon"],
+        red: ["red", "burgundy", "maroon", "wine", "crimson", "scarlet", "ruby"],
+        grey: ["grey", "gray", "slate", "charcoal", "silver", "mineral", "ash"],
+        blue: ["blue", "navy", "indigo", "cobalt", "teal", "sky", "ocean", "azure"],
+      };
+      const names: Record<string, string> = {
+        green: "Forest Green",
+        purple: "Royal Plum",
+        beige: "Oatmeal Cream",
+        orange: "Warm Terracotta",
+        pink: "Blush Rose",
+        red: "Deep Burgundy",
+        grey: "Mineral Slate",
+        blue: "Ocean Navy",
+      };
+      if (activeColorVariants && activeColorVariants.length > 0) {
+        const terms = aliases[codeLower] || [codeLower];
+        const cvMatch = activeColorVariants.find((cv) =>
+          terms.some((t) => String(cv.color || "").toLowerCase().includes(t))
+        );
+        if (cvMatch?.color) {
+          setSelectedColor(cvMatch.color);
+          return;
+        }
+      }
+      setSelectedColor(names[codeLower] || codeLower.charAt(0).toUpperCase() + codeLower.slice(1));
+    }
+  };
+
   // 🌟 Main Banner Arrow Image Switcher
   const handleNavigateImage = (direction: "next" | "prev", e?: React.MouseEvent | React.TouchEvent) => {
     if (e) {
@@ -414,7 +532,9 @@ export default function ProductDetailClient({
     const nextIndex = direction === "next"
       ? (currentIndex + 1) % total
       : (currentIndex - 1 + total) % total;
-    setActiveImage(product.images[nextIndex]);
+    const nextImg = product.images[nextIndex];
+    setActiveImage(nextImg);
+    syncColorFromImage(nextImg);
   };
 
   // Reset zoom & pan when image changes
@@ -781,6 +901,28 @@ export default function ProductDetailClient({
                 );
               })}
 
+              {/* Direct Color Variant Image Layer (renders immediately when variant URL is on R2 vs Etsy gallery) */}
+              {activeImage && !images.includes(activeImage) && (
+                <div
+                  className={`absolute inset-0 opacity-100 z-10 transition-opacity duration-300 will-change-transform ${imageFit === "contain" ? "p-3 sm:p-5 flex items-center justify-center" : ""
+                    }`}
+                  style={{
+                    transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                    transformOrigin: "center center",
+                    transition: isDragging ? "none" : "transform 0.2s cubic-bezier(0.2, 0, 0.2, 1), opacity 0.3s ease-out",
+                  }}
+                >
+                  <img
+                    src={activeImage}
+                    alt={`${product.name} - ${selectedColor}`}
+                    className={`w-full h-full pointer-events-none select-none transition-all duration-300 ${imageFit === "contain"
+                      ? "object-contain drop-shadow-sm"
+                      : "object-cover"
+                      }`}
+                  />
+                </div>
+              )}
+
               {/* 🔍 BOTTOM-LEFT ZOOM SLIDER (Slimmer & Non-Intrusive) */}
               <div
                 className="absolute left-2.5 sm:left-5 bottom-2.5 sm:bottom-5 z-20 flex items-center gap-1.5 sm:gap-2 bg-white/80 hover:bg-white text-[#2B2520] backdrop-blur-md px-2.5 py-1 sm:px-3.5 sm:py-2 rounded-full border border-[#EAEAEB] shadow-sm select-none transition-all"
@@ -863,7 +1005,9 @@ export default function ProductDetailClient({
               {/* Image Counter Pill (Compact on Mobile) */}
               {images.length > 1 && (
                 <div className="absolute top-2.5 sm:top-4 right-2.5 sm:right-4 bg-black/55 backdrop-blur-md text-white text-[9.5px] sm:text-[11px] font-heading font-medium tracking-wider px-2 sm:px-3 py-0.5 sm:py-1 rounded-full z-10 pointer-events-none">
-                  {images.indexOf(activeImage) + 1} / {images.length}
+                  {images.includes(activeImage || images[0])
+                    ? `${images.indexOf(activeImage || images[0]) + 1} / ${images.length}`
+                    : `${selectedColor || "Variant"}`}
                 </div>
               )}
             </div>
@@ -882,6 +1026,7 @@ export default function ProductDetailClient({
                         setPan({ x: 0, y: 0 });
                         setIsDragging(false);
                         setActiveImage(img);
+                        syncColorFromImage(img);
                       }}
                       onDoubleClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
                       className={`relative w-18 h-18 sm:w-20 sm:h-20 rounded-none overflow-hidden shrink-0 transition-all border-2 cursor-pointer select-none ${isSelected ? "border-[#C19A6B] ring-2 ring-[#C19A6B]/30 scale-105" : "border-transparent opacity-70 hover:opacity-100"
