@@ -13,6 +13,7 @@ export default function TopProgressBar() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const stepIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const safetyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingUrlRef = useRef<string | null>(null);
   const initialMountRef = useRef(true);
 
   const clearTimers = () => {
@@ -26,6 +27,7 @@ export default function TopProgressBar() {
 
   const completeProgress = () => {
     clearTimers();
+    pendingUrlRef.current = null;
     if (!lineRef.current || !containerRef.current) return;
 
     progressValRef.current = 100;
@@ -44,8 +46,11 @@ export default function TopProgressBar() {
     }, 180);
   };
 
-  const startProgress = () => {
+  const startProgress = (targetHref?: string) => {
     clearTimers();
+    if (targetHref) {
+      pendingUrlRef.current = targetHref;
+    }
     if (!lineRef.current || !containerRef.current) return;
 
     progressValRef.current = 28;
@@ -69,6 +74,18 @@ export default function TopProgressBar() {
     }, 150);
 
     safetyTimeoutRef.current = setTimeout(() => {
+      const stalledUrl = pendingUrlRef.current;
+      if (stalledUrl) {
+        try {
+          const target = new URL(stalledUrl, window.location.origin);
+          const current = new URL(window.location.href);
+          if (target.pathname !== current.pathname || target.search !== current.search) {
+            pendingUrlRef.current = null;
+            window.location.assign(target.href);
+            return;
+          }
+        } catch {}
+      }
       completeProgress();
     }, 3500);
   };
@@ -85,7 +102,20 @@ export default function TopProgressBar() {
   // Global click & navigation listeners
   useEffect(() => {
     const handleDocumentClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement)?.closest("a");
+      // Ignore canceled clicks (e.g. preventDefault inside handlers) and non-primary clicks
+      if (e.defaultPrevented || e.button !== 0) return;
+
+      const el = e.target as HTMLElement | null;
+      if (!el) return;
+
+      // Ignore clicks on buttons/inputs nested inside a link (e.g. wishlist heart)
+      if (el.closest("button, input, select, textarea")) {
+        const btn = el.closest("button, input, select, textarea");
+        const anchor = el.closest("a");
+        if (anchor && btn && anchor.contains(btn)) return;
+      }
+
+      const target = el.closest("a");
       if (!target) return;
 
       const href = target.getAttribute("href");
@@ -118,7 +148,8 @@ export default function TopProgressBar() {
           return;
         }
 
-        startProgress();
+        // Trigger golden bar immediately (Next.js <Link> calls preventDefault for soft routing)
+        startProgress(url.pathname + url.search + url.hash);
       } catch {}
     };
 
