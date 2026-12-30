@@ -14,25 +14,25 @@ function AuthCallbackContent() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-          router.push(next);
+          router.replace(next);
         } else {
           // Listen for state change in case tokens are in hash
           const { data: { subscription } } = supabase.auth.onAuthStateChange(
             (event, session) => {
               if (session) {
-                router.push(next);
+                router.replace(next);
               }
             }
           );
           // Fallback timeout
           setTimeout(() => {
-            router.push(next);
+            router.replace(next);
           }, 2000);
 
           return () => subscription.unsubscribe();
         }
       } catch (err) {
-        router.push("/login");
+        router.replace("/login");
       }
     };
 

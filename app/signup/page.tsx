@@ -25,7 +25,7 @@ function SignupContent() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        router.push(redirectUrl);
+        router.replace(redirectUrl);
       }
     });
 

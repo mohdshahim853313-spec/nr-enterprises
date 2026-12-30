@@ -23,7 +23,7 @@ function LoginContent() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        router.push(redirectUrl);
+        router.replace(redirectUrl);
       }
     });
 
@@ -97,7 +97,7 @@ function LoginContent() {
       }
 
       if (data?.session) {
-        router.push(redirectUrl);
+        router.replace(redirectUrl);
       } else {
         setErrorMsg("Please verify your email to complete sign in.");
         setIsLoading(false);
